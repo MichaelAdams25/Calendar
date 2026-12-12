@@ -16,7 +16,7 @@
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100 }, "googlePush": { "enabled": bool } },
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100, "sort": "section"|"time" }, "googlePush": { "enabled": bool } },
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -56,7 +56,7 @@ const Store = (() => {
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
       art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
-      cards: { opacity: percent(cards.opacity, 10, 100) },
+      cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section' },
       googlePush: { enabled: gp.enabled !== false },
     };
   }

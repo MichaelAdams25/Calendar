@@ -10,7 +10,6 @@ const SettingsDialog = (() => {
   const nav = document.getElementById('settings-nav');
   const pages = [];
   let current = null;
-  let peekTimer = null;
 
   const isOpen = () => !modal.classList.contains('hidden');
   const isShowing = (id) => isOpen() && current === id;
@@ -35,18 +34,7 @@ const SettingsDialog = (() => {
     show(id);
     nav.querySelector('.active')?.focus();
   }
-  function close() {
-    clearTimeout(peekTimer);
-    modal.classList.remove('peek');
-    modal.classList.add('hidden');
-  }
-
-  // Fade the window for a moment so a change to the calendar behind it can be seen.
-  function peek() {
-    modal.classList.add('peek');
-    clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => modal.classList.remove('peek'), 1200);
-  }
+  function close() { modal.classList.add('hidden'); }
 
   function addPage({ id, label, panel, onShow }) {
     const button = document.createElement('button');
@@ -65,5 +53,5 @@ const SettingsDialog = (() => {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) close(); });
   }
 
-  return { init, addPage, open, close, peek, isOpen, isShowing };
+  return { init, addPage, open, close, isOpen, isShowing };
 })();

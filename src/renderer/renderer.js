@@ -106,6 +106,8 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   Art.init();
   SettingsDialog.init();
   ArtSettings.init();
+  OpacityBar.init();
+  Todos.initSettings();
   GooglePush.init();
 
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.

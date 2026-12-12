@@ -26,6 +26,21 @@
         <button id="show-year" role="tab">Year</button>
       </div>
     </div>
+
+    <!-- Opacity bar: covers the header while adjusting (Settings > Background and Images > Change Opacity) -->
+    <div id="opacity-bar" class="opacity-bar hidden" role="group" aria-label="Change opacity">
+      <div class="opacity-slider">
+        <label for="art-opacity">Image opacity</label>
+        <output id="art-opacity-value" for="art-opacity"></output>
+        <input type="range" id="art-opacity" min="0" max="100" step="1">
+      </div>
+      <div class="opacity-slider">
+        <label for="card-opacity">Card opacity</label>
+        <output id="card-opacity-value" for="card-opacity"></output>
+        <input type="range" id="card-opacity" min="10" max="100" step="1">
+      </div>
+      <button id="opacity-done" class="g-btn primary" title="Close (Esc)">Done</button>
+    </div>
   </header>
 
   <main>
@@ -225,15 +240,11 @@
           <section id="settings-background" class="settings-page hidden" aria-labelledby="settings-background-title">
             <h3 id="settings-background-title">Background and Images</h3>
             <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
-            <div class="slider-grid">
-              <label for="art-opacity">Image opacity</label>
-              <input type="range" id="art-opacity" min="0" max="100" step="1">
-              <output id="art-opacity-value" for="art-opacity"></output>
-              <label for="card-opacity">Card opacity</label>
-              <input type="range" id="card-opacity" min="10" max="100" step="1">
-              <output id="card-opacity-value" for="card-opacity"></output>
+            <div class="settings-row">
+              <button id="open-opacity" class="g-btn">Change Opacity</button>
+              <span id="opacity-summary" class="g-hint"></span>
             </div>
-            <p class="g-hint">Lower the card opacity to see the picture through the day cards. Text stays solid.</p>
+            <p class="g-hint">Opens the day cards with sliders along the top, so you can see the change as you make it.</p>
             <p id="art-count" class="g-text"></p>
             <div id="art-thumbs" class="art-thumbs"></div>
             <div class="g-actions">
@@ -242,6 +253,14 @@
             </div>
             <p class="g-hint">Folder: <span id="art-folder" class="art-path"></span></p>
             <p class="g-hint">Add PNG, JPG, WebP, GIF, AVIF or SVG pictures; wide landscape ones (around 1920&times;1080) look best. New pictures show up automatically. The &ldquo;placeholder&rdquo; pictures are examples you can delete.</p>
+          </section>
+          <section id="settings-sorting" class="settings-page hidden" aria-labelledby="settings-sorting-title">
+            <h3 id="settings-sorting-title">Sorting</h3>
+            <p class="g-text">How to-dos are listed on the front day card. You can also switch this on the card itself when it's expanded.</p>
+            <label class="sort-choice"><input type="radio" name="card-sort" value="section">
+              <span><b>By section</b><small>Grouped by section, most important first.</small></span></label>
+            <label class="sort-choice"><input type="radio" name="card-sort" value="time">
+              <span><b>By time</b><small>High and critical to-dos without a time first, then everything with a time from early to late, then the other to-dos by importance.</small></span></label>
           </section>
         </div>
       </div>
@@ -277,6 +296,7 @@
   <script src="reminders.js"></script>
   <script src="settingsDialog.js"></script>
   <script src="art.js"></script>
+  <script src="opacityBar.js"></script>
   <script src="googlePush.js"></script>
   <script src="dayView.js"></script>
   <script src="monthView.js"></script>

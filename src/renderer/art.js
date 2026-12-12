@@ -113,7 +113,8 @@ const Art = (() => {
   };
 })();
 
-// Settings page "Background and Images": on/off, picture and card opacity, and the folder button.
+// Settings page "Background and Images": on/off, the folder button, and a button
+// that opens the opacity bar.
 const ArtSettings = (() => {
   const $ = (id) => document.getElementById(id);
   const PAGE = 'background';
@@ -121,12 +122,7 @@ const ArtSettings = (() => {
   function render() {
     const s = Store.settings().art;
     $('art-enabled').checked = s.enabled;
-    $('art-opacity').value = s.opacity;
-    $('art-opacity').disabled = !s.enabled;
-    $('art-opacity-value').textContent = `${s.opacity}%`;
-    const cards = Store.settings().cards.opacity;
-    $('card-opacity').value = cards;
-    $('card-opacity-value').textContent = `${cards}%`;
+    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${Store.settings().cards.opacity}%`;
     const n = Art.images.length;
     $('art-count').textContent = n
       ? `${n} picture${n === 1 ? '' : 's'} in the artwork folder. Each day gets one, and every picture is used before any repeats.`
@@ -146,14 +142,7 @@ const ArtSettings = (() => {
   function init() {
     SettingsDialog.addPage({ id: PAGE, label: 'Background and Images', panel: $('settings-background'), onShow: render });
     $('art-enabled').addEventListener('change', (e) => { Store.updateArtSettings({ enabled: e.target.checked }); render(); });
-    const slider = (id, save) => $(id).addEventListener('input', (e) => {
-      const value = Number(e.target.value);
-      save({ opacity: value });
-      $(`${id}-value`).textContent = `${value}%`;
-      SettingsDialog.peek(); // let the calendar show through while adjusting
-    });
-    slider('art-opacity', Store.updateArtSettings);
-    slider('card-opacity', Store.updateCardSettings);
+    $('open-opacity').addEventListener('click', () => { SettingsDialog.close(); OpacityBar.open(); });
     $('art-open-folder').addEventListener('click', () => Art.openFolder());
     $('art-refresh').addEventListener('click', () => Art.refresh());
     Art.onChange(() => { if (SettingsDialog.isShowing(PAGE)) render(); });

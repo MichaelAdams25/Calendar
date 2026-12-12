@@ -46,6 +46,7 @@ const Todos = (() => {
   function renderBody(body, date, mode) {
     body.replaceChildren();
     body.classList.toggle('is-full', mode === 'full');
+    if (mode === 'full' && Store.settings().cards.sort === 'time') { renderByTime(body, date); return; }
     renderEvents(body, date, mode);
     if (mode === 'full') renderFull(body, date);
     else renderCompact(body, date);
@@ -60,25 +61,27 @@ const Todos = (() => {
     if (!events.length) return;
     const wrap = make('div', `card-events ${mode}`);
     const shown = mode === 'full' ? events : events.slice(0, EVENT_PREVIEW);
-    for (const ev of shown) {
-      const row = make('div', 'card-event');
-      row.style.setProperty('--ev-color', ev.color);
-      row.title = [ev.title, ev.calendarName && `Calendar: ${ev.calendarName}`, ev.location && `Where: ${ev.location}`].filter(Boolean).join('\n');
-      row.append(make('span', 'ev-time', GCal.timeLabel(ev, date)), make('span', 'ev-title', ev.title));
-      if (mode === 'full' && ev.duration) row.append(durationMark(ev.duration, 'Length'));
-      if (mode === 'full') {
-        // Google events are read-only; editing turns one into a to-do you control.
-        const edit = make('button', 'ev-edit', '✎');
-        edit.title = 'Edit as a to-do (choose a section, importance, reminders…)';
-        edit.setAttribute('aria-label', `Edit "${ev.title}" as a to-do`);
-        edit.addEventListener('click', () => TaskDialog.open({ event: ev }));
-        row.append(edit);
-        row.addEventListener('dblclick', () => TaskDialog.open({ event: ev }));
-      }
-      wrap.append(row);
-    }
+    for (const ev of shown) wrap.append(eventRow(ev, date, mode));
     if (events.length > shown.length) wrap.append(make('div', 'mini-more', `+${events.length - shown.length} more events`));
     body.append(wrap);
+  }
+
+  function eventRow(ev, date, mode) {
+    const row = make('div', 'card-event');
+    row.style.setProperty('--ev-color', ev.color);
+    row.title = [ev.title, ev.calendarName && `Calendar: ${ev.calendarName}`, ev.location && `Where: ${ev.location}`].filter(Boolean).join('\n');
+    row.append(make('span', 'ev-time', GCal.timeLabel(ev, date)), make('span', 'ev-title', ev.title));
+    if (mode === 'full' && ev.duration) row.append(durationMark(ev.duration, 'Length'));
+    if (mode === 'full') {
+      // Google events are read-only; editing turns one into a to-do you control.
+      const edit = make('button', 'ev-edit', '✎');
+      edit.title = 'Edit as a to-do (choose a section, importance, reminders…)';
+      edit.setAttribute('aria-label', `Edit "${ev.title}" as a to-do`);
+      edit.addEventListener('click', () => TaskDialog.open({ event: ev }));
+      row.append(edit);
+      row.addEventListener('dblclick', () => TaskDialog.open({ event: ev }));
+    }
+    return row;
   }
 
   // ---- Focused card ----
@@ -86,6 +89,8 @@ const Todos = (() => {
   function renderFull(body, date) {
     const iso = Dates.iso(date);
     const tasks = Store.tasksFor(iso);
+    const columns = make('div', 'todo-columns'); // two columns when the card is wide enough
+    body.append(columns);
 
     for (const sec of Store.sections()) {
       const secTasks = sortTasks(tasks.filter((t) => t.sectionId === sec.id));
@@ -118,16 +123,87 @@ const Todos = (() => {
         wrap.append(ul);
       }
       if (openAdd && openAdd.date === iso && openAdd.sectionId === sec.id) wrap.append(addBox(iso, sec));
-      body.append(wrap);
+      columns.append(wrap);
     }
+    body.append(cardLinks(date));
+  }
 
+  function cardLinks(date) {
     const links = make('div', 'card-links');
     const detailed = make('button', 'manage-sections', 'New task with details');
     detailed.addEventListener('click', () => TaskDialog.open({ date }));
     const manage = make('button', 'manage-sections', 'Edit sections');
     manage.addEventListener('click', () => SectionsDialog.open());
     links.append(detailed, manage);
-    body.append(links);
+    return links;
+  }
+
+  // ---- Focused card, sorted by time ----
+
+  // Order: all-day events, high and critical to-dos without a time, everything
+  // with a time (events too) from early to late, the other to-dos without a
+  // time, and finished ones last. Without a time, the most important come first.
+  function groupsByTime(tasks, events, date) {
+    const rank = (t) => Store.IMPORTANCE.indexOf(t.importance);
+    const high = Store.IMPORTANCE.indexOf('high');
+    const clock = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const open = tasks.filter((t) => !t.done);
+    const untimed = sortTasks(open.filter((t) => !t.time));
+    const startsToday = (ev) => !ev.allDay && Dates.sameDay(ev.startTime, date);
+
+    const timed = [
+      ...events.filter(startsToday).map((event) => ({ event, at: clock(event.startTime), rank: 0 })),
+      ...open.filter((t) => t.time).map((task) => ({ task, at: task.time, rank: rank(task) })),
+    ].sort((a, b) => a.at.localeCompare(b.at) || b.rank - a.rank);
+
+    return [
+      { id: 'top', label: 'All day and top priority', items: [
+        ...events.filter((ev) => !startsToday(ev)).map((event) => ({ event })),
+        ...untimed.filter((t) => rank(t) >= high).map((task) => ({ task })),
+      ] },
+      { id: 'timed', label: 'By time', items: timed },
+      { id: 'any', label: 'Any time', items: untimed.filter((t) => rank(t) < high).map((task) => ({ task })) },
+      { id: 'done', label: 'Done', items: sortTasks(tasks.filter((t) => t.done)).map((task) => ({ task })) },
+    ].filter((g) => g.items.length);
+  }
+
+  function renderByTime(body, date) {
+    const groups = groupsByTime(Store.tasksFor(Dates.iso(date)), GCal.eventsFor(date), date);
+    for (const g of groups) {
+      const wrap = make('section', `todo-section time-group time-${g.id}`);
+      const head = make('header', 'todo-sec-head');
+      head.append(make('span', 'time-label', g.label), make('span', 'sec-count', String(g.items.length)));
+      const ul = make('ul', 'todo-list');
+      for (const item of g.items) {
+        if (item.event) {
+          const li = make('li', 'card-events full');
+          li.append(eventRow(item.event, date, 'full'));
+          ul.append(li);
+        } else {
+          ul.append(taskItem(item.task, { showSection: true }));
+        }
+      }
+      wrap.append(head, ul);
+      body.append(wrap);
+    }
+    if (!groups.length) body.append(make('div', 'card-empty', 'No to-dos'));
+    body.append(cardLinks(date));
+  }
+
+  // ---- Settings page "Sorting" ----
+
+  function initSettings() {
+    const radios = [...document.querySelectorAll('input[name="card-sort"]')];
+    const show = () => { for (const r of radios) r.checked = r.value === Store.settings().cards.sort; };
+    for (const r of radios) r.addEventListener('change', () => { if (r.checked) Store.updateCardSettings({ sort: r.value }); });
+    SettingsDialog.addPage({ id: 'sorting', label: 'Sorting', panel: document.getElementById('settings-sorting'), onShow: show });
+
+    let sort = Store.settings().cards.sort;
+    Store.onSettingsChange((s) => {
+      if (s.cards.sort === sort) return;
+      sort = s.cards.sort;
+      setOpenAdd(null); // keeps anything typed in an open add box, then redraws
+    });
   }
 
   // Ticking is one click. Un-ticking asks first, so it can't happen by accident:
@@ -153,8 +229,10 @@ const Todos = (() => {
     Store.updateTask(t.id, { done: true });
   }
 
-  function taskItem(t) {
+  function taskItem(t, { showSection = false } = {}) {
     const li = make('li', `todo${t.done ? ' done' : ''}`);
+    const sec = showSection && Store.section(t.sectionId);
+    if (sec) li.style.setProperty('--sec-color', Store.sectionColor(sec));
 
     const cb = make('input');
     cb.type = 'checkbox';
@@ -184,6 +262,7 @@ const Todos = (() => {
       icon.title = `Reminders: ${t.reminders.map(Reminders.label).join(', ')}`;
       name.append(icon);
     }
+    if (sec) name.append(make('span', 'todo-sec', sec.name));
     main.append(line);
     if (t.notes) {
       const notes = make('div', 'todo-notes', t.notes);
@@ -306,6 +385,8 @@ const Todos = (() => {
 
   return {
     renderBody,
+    initSettings,
+    groupsByTime,
     get uiVersion() { return uiVersion; },
   };
 })();

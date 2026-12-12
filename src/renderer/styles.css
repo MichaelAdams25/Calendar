@@ -116,9 +116,31 @@ main { flex: 1; min-height: 0; display: flex; }
 /* Settings page: Background and Images */
 .art-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin-top: 6px; }
 .art-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
-.slider-grid { display: grid; grid-template-columns: auto 1fr 3em; align-items: center; gap: 10px 14px; font-size: 14px; }
-.slider-grid input { accent-color: var(--accent); min-width: 0; }
-.slider-grid output { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.settings-row { display: flex; align-items: center; gap: 12px; }
+/* Opacity bar, in place of the header while it's open. */
+.clock-bar { position: relative; }
+.opacity-bar {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vw, 48px);
+  padding: 0 28px;
+  background: var(--panel);
+  color-scheme: dark;
+}
+.opacity-bar.hidden { display: none; }
+.opacity-slider { flex: 1; max-width: 360px; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 15px; }
+.opacity-slider input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
+.opacity-slider output { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Settings page: Sorting */
+.sort-choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 14px; }
+.sort-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+.sort-choice input { accent-color: var(--accent); margin: 3px 0 0; }
+.sort-choice b { display: block; font-weight: 500; }
+.sort-choice small { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .art-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .art-thumbs:empty { display: none; }
 .art-thumb { aspect-ratio: 16 / 9; border-radius: 6px; background: center / cover no-repeat var(--cell); border: 1px solid var(--border); }
@@ -146,6 +168,7 @@ main { flex: 1; min-height: 0; display: flex; }
   transition:
     transform var(--card-anim),
     height var(--card-anim),
+    width var(--card-anim),
     opacity var(--card-anim),
     filter var(--card-anim),
     box-shadow var(--card-anim),
@@ -165,6 +188,7 @@ main { flex: 1; min-height: 0; display: flex; }
   transition:
     transform var(--card-anim),
     height var(--card-anim),
+    width var(--card-anim),
     opacity var(--card-anim),
     filter var(--card-anim),
     clip-path var(--card-anim),
@@ -230,6 +254,15 @@ main { flex: 1; min-height: 0; display: flex; }
 /* The expanded card covers the date heading (the card shows the date itself). */
 .card-expanded .carousel { overflow: visible; }
 .card-expanded #day-label { display: none; }
+.card-expanded #day-prev { margin-left: auto; }   /* buttons move right, clear of the card */
+.card-expanded #day-today { margin-left: 0; }
+
+/* Sort switch, on the expanded card */
+.card-sort { display: none; align-items: center; gap: 0.35em; font-size: 0.64em; color: var(--muted); }
+.day-card.is-expanded .card-sort { display: flex; grid-column: 2; grid-row: 2; justify-self: end; align-self: start; }
+.card-sort button { padding: 0.25em 0.9em; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 1em; cursor: pointer; }
+.card-sort button:hover { background: var(--cell-hover); }
+.card-sort button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 28%, var(--bg)); }
 
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
 .card-weekday { font-size: 1.05em; font-weight: 600; }
@@ -286,6 +319,14 @@ main { flex: 1; min-height: 0; display: flex; }
 .card-empty { color: #5e6370; font-size: 0.8em; font-style: italic; }
 
 /* ---- To-dos on the focused card ---- */
+.card-body.is-full { container-type: inline-size; }
+.todo-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55em 1.2em; align-items: start; }
+@container (min-width: 460px) { .todo-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1em; } }
+/* Sorted by time */
+.time-label { color: #c9ccd4; font-weight: 600; font-size: 0.88em; }
+.time-group .card-events.full { font-size: 1em; }
+.todo-sec { margin-left: 0.6em; color: var(--sec-color); font-size: 0.8em; white-space: nowrap; }
+.todo.done .todo-sec { color: var(--muted); }
 .todo-section { --sec-color: var(--accent); display: flex; flex-direction: column; gap: 4px; font-size: clamp(12px, 0.66em, 15px); }
 
 .todo-sec-head { display: flex; align-items: center; gap: 0.5em; }
@@ -1006,11 +1047,6 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 
 /* ---- Settings window ---- */
 .modal-card.settings-card { width: min(800px, calc(100vw - 40px)); height: min(580px, calc(100vh - 60px)); display: flex; flex-direction: column; overflow: hidden; }
-/* While a slider moves, the window fades so the calendar shows. */
-#settings-dialog { transition: background 200ms; }
-#settings-dialog .settings-card { transition: opacity 200ms; }
-#settings-dialog.peek { background: transparent; }
-#settings-dialog.peek .settings-card { opacity: 0.3; }
 .settings-layout { display: flex; gap: 22px; flex: 1; min-height: 0; margin-top: 14px; }
 .settings-nav { flex: none; width: 190px; display: flex; flex-direction: column; gap: 4px; padding-right: 14px; border-right: 1px solid var(--border); overflow-y: auto; }
 .settings-nav-btn { background: none; border: 0; border-radius: 8px; padding: 9px 12px; color: #c9ccd4; font-size: 14px; text-align: left; cursor: pointer; }

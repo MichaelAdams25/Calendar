@@ -35,7 +35,13 @@ const DayView = (() => {
     // Expanded: from the top of the view (over the date heading) to its bottom.
     const tallH = Math.max(cardH, view.clientHeight - 2 * EXPANDED_MARGIN);
     const tallCy = view.clientHeight / 2 - carousel.offsetTop;
-    return { W, H, cardW, cardH, cy: H / 2, cx0, firstX, lastX, tallH, tallCy };
+    const g = { W, H, cardW, cardH, cy: H / 2, cx0, firstX, lastX, tallH, tallCy };
+    // ...and over the cards on its left and right.
+    const prev = slotFor(-1, g);
+    const next = slotFor(1, g);
+    g.wideLeft = Math.max(0, prev.x - (cardW * prev.scale) / 2);
+    g.wideRight = Math.min(W, next.x + (cardW * next.scale) / 2 + 6);
+    return g;
   }
 
   function scaleFor(i) { return 1 - 0.09 * i; }
@@ -77,11 +83,19 @@ const DayView = (() => {
         </div>
         <div class="card-day"></div>
         <div class="card-month"></div>
+        <div class="card-sort" role="group" aria-label="Sort to-dos by">
+          <span>Sort by</span>
+          <button type="button" data-sort="section">Section</button>
+          <button type="button" data-sort="time">Time</button>
+        </div>
         <ul class="card-holidays"></ul>
         <div class="card-body"></div>
       </div>`;
     el.addEventListener('click', () => setFocus(el._date));
     el.querySelector('.card-tab').addEventListener('click', (e) => { e.stopPropagation(); toggleExpanded(); });
+    for (const b of el.querySelectorAll('.card-sort button')) {
+      b.addEventListener('click', () => Store.updateCardSettings({ sort: b.dataset.sort }));
+    }
     el._date = date;
     return el;
   }
@@ -124,7 +138,8 @@ const DayView = (() => {
     if (offset !== 0) {
       const near = slotFor(offset - Math.sign(offset), g);
       const half = g.cardW / 2;
-      const overlap = half * near.scale + half * s.scale - Math.abs(s.x - near.x);
+      const edge = expanded && offset === 2 ? g.wideRight : near.x + Math.sign(offset) * half * near.scale;
+      const overlap = half * s.scale - Math.sign(offset) * (s.x - edge);
       const cut = Math.max(room, overlap / s.scale);
       if (offset > 0) left = cut; else right = cut;
     }
@@ -140,20 +155,26 @@ const DayView = (() => {
   function placeCard(el, offset, g) {
     const s = slotFor(offset, g);
     el.style.setProperty('--clip', clipFor(offset, s, g));
-    el.style.width = `${g.cardW}px`;
     const tall = expanded && offset === 0;
     const height = tall ? g.tallH : g.cardH;
     const cy = tall ? g.tallCy : g.cy;
+    const width = tall ? g.wideRight - g.wideLeft : g.cardW;
+    const cx = tall ? (g.wideLeft + g.wideRight) / 2 : s.x;
+    const covered = expanded && Math.abs(offset) === 1; // behind the expanded card
+    el.style.width = `${width}px`;
     el.style.height = `${height}px`;
     el.classList.toggle('is-expanded', tall);
     const tab = el.querySelector('.card-tab');
     tab.tabIndex = offset === 0 ? 0 : -1;
-    tab.title = tall ? 'Back to normal size (E)' : 'Make this card taller (E)';
+    for (const b of el.querySelectorAll('.card-sort button')) {
+      b.setAttribute('aria-pressed', String(b.dataset.sort === Store.settings().cards.sort));
+    }
+    tab.title = tall ? 'Back to normal size (E)' : 'Make this card bigger (E)';
     tab.setAttribute('aria-expanded', String(tall));
     tab.querySelector('.card-tab-label').textContent = tall ? 'Shrink' : 'Expand';
     el.style.fontSize = `${g.cardW / 15}px`;
-    el.style.transform = `translate(${s.x - g.cardW / 2}px, ${cy - height / 2}px) scale(${s.scale})`;
-    el.style.opacity = s.opacity;
+    el.style.transform = `translate(${cx - width / 2}px, ${cy - height / 2}px) scale(${s.scale})`;
+    el.style.opacity = covered ? 0 : s.opacity;
     el.style.zIndex = s.z;
     el.style.setProperty('--fog', s.fog.toFixed(3));
     el.style.setProperty('--blur', `${s.blur}px`);
@@ -161,7 +182,7 @@ const DayView = (() => {
     el.classList.toggle('is-past', offset < 0);
     el.classList.toggle('is-future', offset > 0);
     el.tabIndex = offset === 0 ? 0 : -1;
-    el.setAttribute('aria-hidden', offset < -PREV_VISIBLE || offset > NEXT_VISIBLE ? 'true' : 'false');
+    el.setAttribute('aria-hidden', covered || offset < -PREV_VISIBLE || offset > NEXT_VISIBLE ? 'true' : 'false');
   }
 
   function render({ animate = true } = {}) {
