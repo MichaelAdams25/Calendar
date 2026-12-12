@@ -145,6 +145,7 @@ main { flex: 1; min-height: 0; display: flex; }
   filter: grayscale(calc(var(--fog) * 0.9)) brightness(calc(1 - var(--fog) * 0.45)) blur(var(--blur));
   transition:
     transform var(--card-anim),
+    height var(--card-anim),
     opacity var(--card-anim),
     filter var(--card-anim),
     box-shadow var(--card-anim),
@@ -163,6 +164,7 @@ main { flex: 1; min-height: 0; display: flex; }
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   transition:
     transform var(--card-anim),
+    height var(--card-anim),
     opacity var(--card-anim),
     filter var(--card-anim),
     clip-path var(--card-anim),
@@ -201,6 +203,33 @@ main { flex: 1; min-height: 0; display: flex; }
 }
 
 .card-inner { display: flex; flex-direction: column; height: calc(100% - 0.45em); padding: 0.9em 1.1em 1.1em; }
+
+/* Tab hanging from the colour band of the focused card: taller / normal size. */
+.card-tab {
+  position: absolute;
+  top: 0.75em;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: none;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.15em 0.9em 0.25em;
+  border: 0;
+  border-radius: 0 0 0.7em 0.7em;
+  background: var(--card-accent);
+  color: #14161b;
+  font-size: 0.58em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.day-card.is-focus .card-tab { display: inline-flex; }
+.card-tab:hover { filter: brightness(1.12); }
+.card-tab-arrow { width: 0.5em; height: 0.5em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.12em) rotate(45deg); }
+.is-expanded .card-tab-arrow { transform: translateY(0.12em) rotate(225deg); }
+/* The expanded card covers the date heading (the card shows the date itself). */
+.card-expanded .carousel { overflow: visible; }
+.card-expanded #day-label { display: none; }
 
 .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; }
 .card-weekday { font-size: 1.05em; font-weight: 600; }
@@ -290,6 +319,7 @@ main { flex: 1; min-height: 0; display: flex; }
 
 .todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .todo {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.5em;
@@ -300,11 +330,26 @@ main { flex: 1; min-height: 0; display: flex; }
   text-align: left;
 }
 .todo input[type="checkbox"] { accent-color: var(--sec-color); margin: 0.2em 0 0; flex: none; cursor: pointer; }
+.todo-untick {
+  position: absolute; /* over the name, so the row keeps its shape */
+  left: 2.1em;
+  top: 0.2em;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--sec-color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sec-color) 22%, var(--bg));
+  color: var(--text);
+  font-size: 0.82em;
+  padding: 0.2em 0.8em;
+  cursor: pointer;
+}
+.todo-untick:hover { background: color-mix(in srgb, var(--sec-color) 45%, var(--bg)); }
 .todo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; cursor: text; user-select: text; }
 .todo.done .todo-text { text-decoration: line-through; color: var(--muted); }
 .todo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1em; }
-.todo-line { display: flex; align-items: baseline; gap: 0.4em; min-width: 0; }
-.todo-name { flex: 1; min-width: 0; line-height: 1.35; }
+.todo-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4em; min-width: 0; }
+.todo-name { flex: 1; min-width: min(6.5em, 100%); /* narrower than this: below the time */ line-height: 1.35; }
 .todo-name .inline-edit { width: 100%; }
 .todo-name .todo-dur, .todo-name .todo-mark { margin-left: 0.45em; }
 .todo-time { color: var(--sec-color); font-size: 0.86em; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
@@ -890,6 +935,17 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .toast-close { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
 .toast-close:hover { color: var(--text); }
 .toast-body { font-size: 13px; color: #b9bfcb; line-height: 1.4; }
+.toast-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.toast-row { display: flex; align-items: stretch; gap: 4px; }
+.toast-open {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 5px 9px; text-align: left; cursor: pointer;
+  background: var(--cell); color: var(--text); border: 0; border-left: 3px solid var(--toast-color); border-radius: 5px;
+}
+.toast-open:hover, .toast-done:hover { background: var(--cell-hover); }
+.toast-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-when { font-size: 12px; color: #b9bfcb; }
+.toast-done { flex: none; width: 32px; background: var(--cell); color: #8de6a2; border: 0; border-radius: 5px; font-size: 15px; cursor: pointer; }
 .toast-actions { display: flex; gap: 8px; margin-top: 2px; }
 .toast-btn { background: var(--cell); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
 .toast-btn:hover { background: var(--cell-hover); }

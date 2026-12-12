@@ -1,6 +1,7 @@
 // Reminders: checks every 30 seconds (and after the PC wakes) for reminders
 // that are due, then shows a Windows notification (through the main process)
-// and a pop-up inside the app with Open / Snooze / Dismiss.
+// and a pop-up inside the app with Open / Snooze / Dismiss. Reminders that are
+// waiting at the same time are combined into one notice.
 //
 // A reminder fires once (recorded in Store's reminderLog). Reminders missed
 // while the PC was off or asleep still fire if they were due within the last
@@ -120,47 +121,75 @@ const Reminders = (() => {
     return text;
   }
 
-  function fire(task, due, now, { missed = false } = {}) {
+  function makeItem(task, due, now, { missed = false } = {}) {
     const sec = Store.section(task.sectionId);
-    const title = task.text;
     const opener = missed ? 'While you were away' : due.getTime() <= now ? readyLine() : null;
-    const body = [opener, whenText(task, due, now), sec ? sec.name : null].filter(Boolean).join(' · ');
-    const api = window.calendarApi;
-    if (api && api.notify) api.notify({ title, body, date: task.date }).catch(() => {});
-    Toasts.show({ taskId: task.id, date: task.date, title, body, importance: task.importance });
+    return {
+      taskId: task.id, date: task.date, title: task.text, importance: task.importance,
+      due, time: task.time, opener, section: sec ? sec.name : null,
+    };
   }
 
+  // Everything that comes due in one check is announced together, along with
+  // any earlier reminders that haven't been dealt with yet.
   function check(now = Date.now()) {
     if (!Store.allTasks) return;
+    const items = new Map(); // task id -> item; a task with several missed reminders counts once
+    const add = (task, due, opts) => { items.delete(task.id); items.set(task.id, makeItem(task, due, now, opts)); };
+
     for (const r of dueBetween(now - CATCH_UP_MS, now)) {
       if (Store.wasFired(r.key)) continue;
-      if (r.fireAt < (r.task.updated || 0) - 1000) { Store.markFired(r.key); continue; } // was already past when set
       Store.markFired(r.key);
-      fire(r.task, r.due, now, { missed: now - r.fireAt > JUST_NOW_MS });
+      if (r.fireAt < (r.task.updated || 0) - 1000) continue; // was already past when set
+      add(r.task, r.due, { missed: now - r.fireAt > JUST_NOW_MS });
     }
     for (const z of Store.snoozes().slice()) {
       if (z.fireAt > now) continue;
       Store.removeSnooze(z.id);
       const t = Store.task(z.taskId);
-      if (t && !t.done) fire(t, dueAt(t.date, t.time), now);
+      if (t && !t.done) add(t, dueAt(t.date, t.time));
     }
+    if (!items.size) return;
+
+    const notice = Toasts.add([...items.values()].reverse(), now); // latest first
+    const api = window.calendarApi;
+    if (api && api.notify) api.notify(notice).catch(() => {});
   }
 
   function snooze(taskId, now = Date.now()) { Store.addSnooze(taskId, now + SNOOZE_MS); }
 
   function init() {
+    Toasts.init();
     check();
     setInterval(() => check(), CHECK_EVERY_MS);
     if (window.calendarApi) window.calendarApi.onClockResync(() => check());
   }
 
-  return { init, check, dueBetween, label, dueAt, snooze, READY_LINES, OPTIONS, UNITS, DEFAULT_TIME };
+  return { init, check, dueBetween, label, dueAt, snooze, whenText, READY_LINES, OPTIONS, UNITS, DEFAULT_TIME };
 })();
 
-// In-app reminder pop-ups (bottom-right), shown alongside the Windows notification.
+// The in-app reminder pop-up (bottom-right), shown alongside the Windows
+// notification. There is only ever one: a single reminder shows on its own,
+// several are listed together until each is opened, done, snoozed or dismissed.
 const Toasts = (() => {
   const box = document.getElementById('toasts');
-  const MAX = 5;
+  const MAX_ROWS = 6;
+  const MAX_IN_WINDOWS = 3;
+
+  // Said when several reminders are waiting. Add or change lines freely.
+  const GROUP_LINES = [
+    (n) => `You have ${n} tasks that need resolving`,
+    (n) => `Your tasks have formed an orderly queue (${n} so far)`,
+    (n) => `${n} tasks would like a word with you`,
+    (n) => `The Council of Tasks is in session: ${n} attending`,
+    (n) => `Roll up, roll up! ${n} tasks await`,
+    (n) => `A wild horde appears! ${n} tasks strong`,
+    (n) => `${n} tasks walk into a calendar...`,
+    (n) => `Captain, we're being hailed by ${n} tasks`,
+  ];
+
+  let waiting = []; // reminders not dealt with yet, latest first
+  let line = GROUP_LINES[0];
 
   const make = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -168,33 +197,83 @@ const Toasts = (() => {
     if (text != null) e.textContent = text;
     return e;
   };
+  const button = (cls, text, onClick, title) => {
+    const b = make('button', cls, text);
+    b.type = 'button';
+    if (title) { b.title = title; b.setAttribute('aria-label', title); }
+    b.addEventListener('click', onClick);
+    return b;
+  };
 
-  function show({ taskId, date, title, body, importance }) {
-    // Replace an existing pop-up for the same task.
-    for (const el of box.querySelectorAll('.toast')) if (el.dataset.taskId === taskId) el.remove();
+  const bodyOf = (i) => [i.opener, i.when, i.section].filter(Boolean).join(' · ');
+
+  // Adds reminders and returns the Windows notification that covers all that are waiting.
+  function add(items, now) {
+    const fresh = new Set(items.map((i) => i.taskId));
+    waiting = [...items, ...waiting.filter((i) => !fresh.has(i.taskId))];
+    for (const i of waiting) i.when = Reminders.whenText(i, i.due, now); // "tomorrow" may be today by now
+    const others = GROUP_LINES.filter((l) => l !== line);
+    line = others[Math.floor(Math.random() * others.length)];
+    render();
+
+    if (waiting.length === 1) return { title: waiting[0].title, body: bodyOf(waiting[0]), date: waiting[0].date };
+    const names = waiting.slice(0, MAX_IN_WINDOWS).map((i) => `${i.title.length > 45 ? `${i.title.slice(0, 44)}…` : i.title} · ${i.when}`);
+    const more = waiting.length - names.length;
+    if (more > 0) names.push(`and ${more} more`);
+    return { title: line(waiting.length), body: names.join('\n') }; // no date: clicking just opens the app
+  }
+
+  function resolve(ids) {
+    waiting = waiting.filter((i) => !ids.includes(i.taskId));
+    render();
+  }
+
+  function snooze(items) {
+    for (const i of items) Reminders.snooze(i.taskId);
+    resolve(items.map((i) => i.taskId));
+  }
+
+  function openItem(i) { openDay(i.date); resolve([i.taskId]); }
+
+  function render() {
+    if (!waiting.length) { box.replaceChildren(); return; }
+    const single = waiting.length === 1 ? waiting[0] : null;
+    const all = waiting.slice();
 
     const t = make('div', 'toast');
-    t.dataset.taskId = taskId;
     t.setAttribute('role', 'alert');
-    t.style.setProperty('--toast-color', DayTheme.level(importance).color);
+    const top = all.reduce((best, i) => Math.max(best, Store.IMPORTANCE.indexOf(i.importance)), 0);
+    t.style.setProperty('--toast-color', DayTheme.level(Store.IMPORTANCE[top]).color);
 
     const head = make('div', 'toast-head');
-    head.append(make('span', 'icon icon-bell'), make('span', 'toast-title', title));
-    const close = make('button', 'toast-close', '×');
-    close.title = 'Dismiss';
-    close.addEventListener('click', () => t.remove());
-    head.append(close);
+    head.append(
+      make('span', 'icon icon-bell'),
+      make('span', 'toast-title', single ? single.title : line(all.length)),
+      button('toast-close', '×', () => resolve(all.map((i) => i.taskId)), single ? 'Dismiss' : 'Dismiss all'),
+    );
+    t.append(head);
 
     const actions = make('div', 'toast-actions');
-    const open = make('button', 'toast-btn', 'Open day');
-    open.addEventListener('click', () => { openDay(date); t.remove(); });
-    const snooze = make('button', 'toast-btn', 'Snooze 10 min');
-    snooze.addEventListener('click', () => { Reminders.snooze(taskId); t.remove(); });
-    actions.append(open, snooze);
-
-    t.append(head, make('div', 'toast-body', body), actions);
-    box.prepend(t);
-    while (box.children.length > MAX) box.lastElementChild.remove();
+    if (single) {
+      t.append(make('div', 'toast-body', bodyOf(single)));
+      actions.append(button('toast-btn', 'Open day', () => openItem(single)));
+    } else {
+      const list = make('ul', 'toast-list');
+      for (const i of all.slice(0, MAX_ROWS)) {
+        const row = make('li', 'toast-row');
+        row.style.setProperty('--toast-color', DayTheme.level(i.importance).color);
+        const open = button('toast-open', null, () => openItem(i), `Open the day of "${i.title}"`);
+        open.append(make('span', 'toast-name', i.title), make('span', 'toast-when', i.when));
+        row.append(open, button('toast-done', '✓', () => Store.updateTask(i.taskId, { done: true }), `Mark "${i.title}" as done`));
+        list.append(row);
+      }
+      t.append(list);
+      if (all.length > MAX_ROWS) t.append(make('div', 'toast-body', `and ${all.length - MAX_ROWS} more`));
+    }
+    actions.append(button('toast-btn', single ? 'Snooze 10 min' : 'Snooze all 10 min', () => snooze(all)));
+    if (!single) actions.append(button('toast-btn', 'Dismiss all', () => resolve(all.map((i) => i.taskId))));
+    t.append(actions);
+    box.replaceChildren(t);
   }
 
   function openDay(iso) {
@@ -203,5 +282,19 @@ const Toasts = (() => {
     DayView.setFocus(new Date(y, m - 1, d));
   }
 
-  return { show, openDay };
+  // The Windows notification for a single reminder was clicked.
+  function openedFromWindows(iso) {
+    openDay(iso);
+    if (waiting.length === 1 && waiting[0].date === iso) resolve([waiting[0].taskId]);
+  }
+
+  // Finished or deleted to-dos no longer need attention.
+  function init() {
+    Store.onChange(() => {
+      const gone = waiting.filter((i) => { const t = Store.task(i.taskId); return !t || t.done; });
+      if (gone.length) resolve(gone.map((i) => i.taskId));
+    });
+  }
+
+  return { init, add, openDay, openedFromWindows, GROUP_LINES, get waiting() { return waiting; } };
 })();

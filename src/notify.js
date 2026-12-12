@@ -46,6 +46,8 @@ function registerNotifications({ showWindow, getWindow, NotificationImpl = Notif
   ipcMain.handle('reminder:notify', (_e, payload) => {
     const { title, body, date } = payload || {};
     if (!NotificationImpl.isSupported()) return false;
+    // Only one reminder at a time: a new one covers everything still open (see reminders.js).
+    for (const old of [...live]) old.close();
     const n = new NotificationImpl({
       title: String(title || 'Reminder').slice(0, 120),
       body: String(body || '').slice(0, 300),

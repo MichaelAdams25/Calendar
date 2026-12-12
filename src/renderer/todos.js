@@ -130,14 +130,37 @@ const Todos = (() => {
     body.append(links);
   }
 
+  // Ticking is one click. Un-ticking asks first, so it can't happen by accident:
+  // clicking a ticked box shows a small "Not done?" button for a few seconds.
+  const CONFIRM_MS = 5000;
+  const DOUBLE_CLICK_MS = 400;
+  let lastTick = 0;
+
+  function askUntick(t, cb) {
+    for (const el of document.querySelectorAll('.todo-untick')) el.remove();
+    const b = make('button', 'todo-untick', 'Not done?');
+    b.title = 'Click to mark this as not done';
+    b.addEventListener('click', () => Store.updateTask(t.id, { done: false }));
+    cb.after(b);
+    setTimeout(() => b.remove(), CONFIRM_MS);
+  }
+
+  function onTickClick(e, t, cb) {
+    // A ticked to-do moves down, so the second click of a double-click would land on the next one.
+    if (Date.now() - lastTick < DOUBLE_CLICK_MS) { e.preventDefault(); return; }
+    if (t.done) { e.preventDefault(); askUntick(t, cb); return; }
+    lastTick = Date.now();
+    Store.updateTask(t.id, { done: true });
+  }
+
   function taskItem(t) {
     const li = make('li', `todo${t.done ? ' done' : ''}`);
 
     const cb = make('input');
     cb.type = 'checkbox';
     cb.checked = t.done;
-    cb.title = t.done ? 'Mark as not done' : 'Mark as done';
-    cb.addEventListener('change', () => Store.updateTask(t.id, { done: cb.checked }));
+    cb.title = t.done ? 'Done (click to change)' : 'Mark as done';
+    cb.addEventListener('click', (e) => onTickClick(e, t, cb));
 
     const main = make('div', 'todo-main');
     const line = make('div', 'todo-line');

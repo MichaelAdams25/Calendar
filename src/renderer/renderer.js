@@ -41,6 +41,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') DayView.step(-1);
     else if (e.key === 'ArrowRight') DayView.step(1);
     else if (e.key === 'Home' || e.key.toLowerCase() === 't') DayView.setFocus(new Date());
+    else if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.altKey && !e.metaKey) DayView.toggleExpanded();
   } else if (currentView === 'month') {
     if (e.key === 'ArrowLeft') MonthView.shift(-1);
     else if (e.key === 'ArrowRight') MonthView.shift(1);
@@ -110,7 +111,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.
   const api = window.calendarApi;
   if (api) {
-    api.onReminderOpen(({ date }) => Toasts.openDay(date));
+    api.onReminderOpen(({ date }) => Toasts.openedFromWindows(date));
     api.onCreateTask(() => { if (!TaskDialog.isOpen()) TaskDialog.open(); });
   }
 });

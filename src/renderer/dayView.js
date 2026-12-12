@@ -8,7 +8,9 @@ const DayView = (() => {
   // One extra hidden card on each side so cards slide in and out smoothly.
   const MIN_OFFSET = -PREV_VISIBLE - 1;
   const MAX_OFFSET = NEXT_VISIBLE + 1;
+  const EXPANDED_MARGIN = 12; // px above and below an expanded card
 
+  const view = document.getElementById('day-view');
   const carousel = document.getElementById('carousel');
   const label = document.getElementById('day-label');
   const labelFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -16,6 +18,7 @@ const DayView = (() => {
   const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
   let focus = Dates.startOfDay(new Date());
+  let expanded = false; // the focused card fills the height of the view
   const cards = new Map(); // date key -> element
 
   // ---- Geometry -----------------------------------------------------------
@@ -29,7 +32,10 @@ const DayView = (() => {
     const firstX = cx0 + cardW * 0.66;                          // first future card
     const lastScale = scaleFor(NEXT_VISIBLE);
     const lastX = Math.max(firstX + 40, W - 24 - (cardW * lastScale) / 2);
-    return { W, H, cardW, cardH, cy: H / 2, cx0, firstX, lastX };
+    // Expanded: from the top of the view (over the date heading) to its bottom.
+    const tallH = Math.max(cardH, view.clientHeight - 2 * EXPANDED_MARGIN);
+    const tallCy = view.clientHeight / 2 - carousel.offsetTop;
+    return { W, H, cardW, cardH, cy: H / 2, cx0, firstX, lastX, tallH, tallCy };
   }
 
   function scaleFor(i) { return 1 - 0.09 * i; }
@@ -63,6 +69,7 @@ const DayView = (() => {
     el.className = 'day-card';
     el.innerHTML = `
       <div class="card-band"></div>
+      <button type="button" class="card-tab"><span class="card-tab-arrow"></span><span class="card-tab-label"></span></button>
       <div class="card-inner">
         <div class="card-head">
           <span class="card-weekday"></span>
@@ -74,6 +81,7 @@ const DayView = (() => {
         <div class="card-body"></div>
       </div>`;
     el.addEventListener('click', () => setFocus(el._date));
+    el.querySelector('.card-tab').addEventListener('click', (e) => { e.stopPropagation(); toggleExpanded(); });
     el._date = date;
     return el;
   }
@@ -133,9 +141,18 @@ const DayView = (() => {
     const s = slotFor(offset, g);
     el.style.setProperty('--clip', clipFor(offset, s, g));
     el.style.width = `${g.cardW}px`;
-    el.style.height = `${g.cardH}px`;
+    const tall = expanded && offset === 0;
+    const height = tall ? g.tallH : g.cardH;
+    const cy = tall ? g.tallCy : g.cy;
+    el.style.height = `${height}px`;
+    el.classList.toggle('is-expanded', tall);
+    const tab = el.querySelector('.card-tab');
+    tab.tabIndex = offset === 0 ? 0 : -1;
+    tab.title = tall ? 'Back to normal size (E)' : 'Make this card taller (E)';
+    tab.setAttribute('aria-expanded', String(tall));
+    tab.querySelector('.card-tab-label').textContent = tall ? 'Shrink' : 'Expand';
     el.style.fontSize = `${g.cardW / 15}px`;
-    el.style.transform = `translate(${s.x - g.cardW / 2}px, ${g.cy - g.cardH / 2}px) scale(${s.scale})`;
+    el.style.transform = `translate(${s.x - g.cardW / 2}px, ${cy - height / 2}px) scale(${s.scale})`;
     el.style.opacity = s.opacity;
     el.style.zIndex = s.z;
     el.style.setProperty('--fog', s.fog.toFixed(3));
@@ -201,6 +218,13 @@ const DayView = (() => {
   // Told (newFocus, daysMoved) whenever the focused day changes.
   const focusListeners = new Set();
 
+  // Stays on while moving between days, until it's switched off.
+  function toggleExpanded() {
+    expanded = !expanded;
+    view.classList.toggle('card-expanded', expanded);
+    render();
+  }
+
   const step = (n) => setFocus(Dates.addDays(focus, n));
 
   function init() {
@@ -240,6 +264,7 @@ const DayView = (() => {
     render,
     step,
     setFocus,
+    toggleExpanded,
     getFocus: () => focus,
     onFocusChange: (fn) => focusListeners.add(fn),
   };
