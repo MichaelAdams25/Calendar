@@ -15,6 +15,12 @@ const Todos = (() => {
     return e;
   };
 
+  function durationMark(minutes, what) {
+    const e = make('span', 'todo-dur', Durations.label(minutes));
+    e.title = `${what}: ${Durations.label(minutes)}`;
+    return e;
+  }
+
   // Unfinished first, most important first, then oldest first.
   function sortTasks(list) {
     const rank = (t) => Store.IMPORTANCE.indexOf(t.importance);
@@ -59,6 +65,7 @@ const Todos = (() => {
       row.style.setProperty('--ev-color', ev.color);
       row.title = [ev.title, ev.calendarName && `Calendar: ${ev.calendarName}`, ev.location && `Where: ${ev.location}`].filter(Boolean).join('\n');
       row.append(make('span', 'ev-time', GCal.timeLabel(ev, date)), make('span', 'ev-title', ev.title));
+      if (mode === 'full' && ev.duration) row.append(durationMark(ev.duration, 'Length'));
       if (mode === 'full') {
         // Google events are read-only; editing turns one into a to-do you control.
         const edit = make('button', 'ev-edit', '✎');
@@ -138,17 +145,21 @@ const Todos = (() => {
     const text = make('span', 'todo-text', t.text);
     text.title = t.recurring ? 'Double-click to rename this occurrence' : 'Double-click to rename';
     text.addEventListener('dblclick', () => inlineEdit(text, t.text, (v) => Store.updateTask(t.id, { text: v })));
-    line.append(text);
+    // Name and marks flow together, so the marks follow the last word.
+    const name = make('div', 'todo-name');
+    line.append(name);
+    name.append(text);
+    if (t.duration) name.append(durationMark(t.duration, 'Estimated time'));
     if (t.recurring) {
       const s = Store.series(t.seriesId);
       const icon = make('span', 'icon icon-repeat todo-mark');
       icon.title = s ? `Repeats: ${Recurrence.describe(s.rule, s.end, s.start)}` : 'Repeats';
-      line.append(icon);
+      name.append(icon);
     }
     if (t.reminders.length) {
       const icon = make('span', 'icon icon-bell todo-mark');
       icon.title = `Reminders: ${t.reminders.map(Reminders.label).join(', ')}`;
-      line.append(icon);
+      name.append(icon);
     }
     main.append(line);
     if (t.notes) {
@@ -262,6 +273,7 @@ const Todos = (() => {
         }
         line.append(document.createTextNode(t.time ? `${timeFmt.format(Reminders.dueAt(t.date, t.time))} ${t.text}` : t.text));
         if (t.recurring) line.append(make('span', 'icon icon-repeat mini-mark'));
+        if (t.duration) line.append(make('span', 'mini-dur', Durations.label(t.duration)));
         wrap.append(line);
       }
       if (secTasks.length > PREVIEW_LINES) wrap.append(make('div', 'mini-more', `+${secTasks.length - PREVIEW_LINES} more`));

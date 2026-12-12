@@ -18,8 +18,8 @@
     </div>
     <div class="header-actions">
       <button id="open-google" class="header-btn google-btn"><span class="status-dot"></span>Google</button>
-      <button id="open-art" class="header-btn" title="Background artwork">Artwork</button>
       <button id="open-sections" class="header-btn" title="Rename, add or recolour to-do sections">Sections</button>
+      <button id="open-settings" class="header-btn" title="Customize the calendar">Settings</button>
       <div class="view-toggle" role="tablist">
         <button id="show-day" class="active" role="tab">Days</button>
         <button id="show-month" role="tab">Month</button>
@@ -132,6 +132,19 @@
         <div id="task-picker" class="mini-cal hidden" aria-label="Choose a date"></div>
       </div>
 
+      <div class="field" role="group" aria-labelledby="task-duration-label">
+        <span class="field-label" id="task-duration-label">Duration <span class="optional">how long it should take</span></span>
+        <div id="task-durations" class="quick-group duration-group"></div>
+        <div class="inline-row">
+          <input type="number" id="task-dur-hours" class="text-input num-input" min="0" max="168" placeholder="0" aria-label="Duration: hours">
+          <span>hours</span>
+          <input type="number" id="task-dur-minutes" class="text-input num-input" min="0" step="5" placeholder="0" aria-label="Duration: minutes">
+          <span>minutes</span>
+          <button type="button" id="task-dur-clear" class="g-btn small hidden">Clear</button>
+          <span id="task-dur-hint" class="date-summary" aria-live="polite"></span>
+        </div>
+      </div>
+
       <div class="field">
         <label class="field-label" for="task-repeat">Repeat</label>
         <select id="task-repeat" class="text-input select-input"></select>
@@ -199,27 +212,35 @@
     </form>
   </div>
 
-  <!-- Artwork window -->
-  <div id="art-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="art-title">
-    <div class="modal-card art-card">
+  <!-- Settings window (pages are registered in settingsDialog.js) -->
+  <div id="settings-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card settings-card">
       <header class="modal-head">
-        <h2 id="art-title">Background artwork</h2>
-        <button id="art-close" class="icon-btn" title="Close (Esc)">&times;</button>
+        <h2 id="settings-title">Settings</h2>
+        <button id="settings-close" class="icon-btn" title="Close (Esc)">&times;</button>
       </header>
-      <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
-      <label class="art-strength-row">
-        <span>Subtle</span>
-        <input type="range" id="art-strength" min="0" max="100" step="1" aria-label="How visible the artwork is">
-        <span>Strong</span>
-      </label>
-      <p id="art-count" class="g-text"></p>
-      <div id="art-thumbs" class="art-thumbs"></div>
-      <div class="g-actions">
-        <button id="art-open-folder" class="g-btn primary">Open artwork folder</button>
-        <button id="art-refresh" class="g-btn">Refresh</button>
+      <div class="settings-layout">
+        <nav id="settings-nav" class="settings-nav" aria-label="Settings pages"></nav>
+        <div id="settings-pages" class="settings-pages">
+          <section id="settings-background" class="settings-page hidden" aria-labelledby="settings-background-title">
+            <h3 id="settings-background-title">Background and Images</h3>
+            <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
+            <label class="art-strength-row">
+              <span>Subtle</span>
+              <input type="range" id="art-strength" min="0" max="100" step="1" aria-label="How visible the artwork is">
+              <span>Strong</span>
+            </label>
+            <p id="art-count" class="g-text"></p>
+            <div id="art-thumbs" class="art-thumbs"></div>
+            <div class="g-actions">
+              <button id="art-open-folder" class="g-btn primary">Open artwork folder</button>
+              <button id="art-refresh" class="g-btn">Refresh</button>
+            </div>
+            <p class="g-hint">Folder: <span id="art-folder" class="art-path"></span></p>
+            <p class="g-hint">Add PNG, JPG, WebP, GIF, AVIF or SVG pictures; wide landscape ones (around 1920&times;1080) look best. New pictures show up automatically. The &ldquo;placeholder&rdquo; pictures are examples you can delete.</p>
+          </section>
+        </div>
       </div>
-      <p class="g-hint">Folder: <span id="art-folder" class="art-path"></span></p>
-      <p class="g-hint">Add PNG, JPG, WebP, GIF, AVIF or SVG pictures; wide landscape ones (around 1920&times;1080) look best. New pictures show up automatically. The &ldquo;placeholder&rdquo; pictures are examples you can delete.</p>
     </div>
   </div>
 
@@ -238,6 +259,7 @@
   <div id="toasts" class="toasts" aria-live="assertive"></div>
 
   <script src="dates.js"></script>
+  <script src="durations.js"></script>
   <script src="holidays.js"></script>
   <script src="recurrence.js"></script>
   <script src="store.js"></script>
@@ -249,6 +271,7 @@
   <script src="sectionsDialog.js"></script>
   <script src="taskDialog.js"></script>
   <script src="reminders.js"></script>
+  <script src="settingsDialog.js"></script>
   <script src="art.js"></script>
   <script src="googlePush.js"></script>
   <script src="dayView.js"></script>

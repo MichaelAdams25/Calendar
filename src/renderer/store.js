@@ -7,11 +7,12 @@
 //   "version": 1,
 //   "sections": [{ "id", "name", "hue" }],                          // display order
 //   "tasks":    [{ "id", "date": "YYYY-MM-DD", "sectionId", "text", "notes",
-//                  "importance", "time": "HH:MM" | "", "reminders": [minutesBefore],
+//                  "importance", "time": "HH:MM" | "", "duration": minutes (0 = not set),
+//                  "reminders": [minutesBefore],
 //                  "done", "created", "updated" }],
 //   "series":   [{ "id", "start": "YYYY-MM-DD", "rule", "end",      // see recurrence.js
-//                  "sectionId", "text", "notes", "importance", "time", "reminders",
-//                  "exceptions": { "YYYY-MM-DD": { done?, deleted?, text?, notes?, importance?, updated? } },
+//                  "sectionId", "text", "notes", "importance", "time", "duration", "reminders",
+//                  "exceptions": { "YYYY-MM-DD": { done?, deleted?, text?, notes?, importance?, duration?, updated? } },
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
@@ -137,7 +138,7 @@ const Store = (() => {
       .map((t) => ({
         id: t.id, date: t.date, sectionId: t.sectionId, text: t.text,
         notes: cleanNotes(t.notes), importance: cleanImportance(t.importance),
-        time: cleanTime(t.time), reminders: cleanReminders(t.reminders), origin: cleanOrigin(t.origin),
+        time: cleanTime(t.time), duration: Durations.clean(t.duration), reminders: cleanReminders(t.reminders), origin: cleanOrigin(t.origin),
         done: !!t.done, created: t.created || Date.now(), updated: t.updated || t.created || Date.now(),
       }));
 
@@ -146,7 +147,7 @@ const Store = (() => {
       .map((s) => ({
         id: s.id, start: s.start, rule: Recurrence.cleanRule(s.rule), end: Recurrence.cleanEnd(s.end),
         sectionId: s.sectionId, text: s.text, notes: cleanNotes(s.notes), importance: cleanImportance(s.importance),
-        time: cleanTime(s.time), reminders: cleanReminders(s.reminders),
+        time: cleanTime(s.time), duration: Durations.clean(s.duration), reminders: cleanReminders(s.reminders),
         exceptions: cleanExceptions(s.exceptions), origin: cleanOrigin(s.origin),
         created: s.created || Date.now(), updated: s.updated || s.created || Date.now(),
       }));
@@ -175,6 +176,7 @@ const Store = (() => {
       if (typeof e.text === 'string' && e.text.trim()) c.text = cleanText(e.text);
       if (typeof e.notes === 'string') c.notes = cleanNotes(e.notes);
       if (IMPORTANCE.includes(e.importance)) c.importance = e.importance;
+      if ('duration' in e) c.duration = Durations.clean(e.duration);
       if (Number.isFinite(e.updated)) c.updated = e.updated;
       if (Object.keys(c).length) out[iso] = c;
     }
@@ -296,7 +298,8 @@ const Store = (() => {
       sectionId: s.sectionId, text: ex.text || s.text,
       notes: 'notes' in ex ? ex.notes : s.notes,
       importance: ex.importance || s.importance,
-      time: s.time, reminders: s.reminders, origin: s.origin,
+      time: s.time, duration: 'duration' in ex ? ex.duration : s.duration,
+      reminders: s.reminders, origin: s.origin,
       done: !!ex.done, created: s.created, updated: Math.max(s.updated, ex.updated || 0),
     };
   }
@@ -334,14 +337,14 @@ const Store = (() => {
 
   // ---- Changing one-off tasks ----
 
-  function makeTask(iso, sectionId, text, { notes = '', importance = 'none', time = '', reminders = [], origin = null } = {}) {
+  function makeTask(iso, sectionId, text, { notes = '', importance = 'none', time = '', duration = 0, reminders = [], origin = null } = {}) {
     const clean = cleanText(text);
     if (!clean || !section(sectionId) || !isIsoDate(iso)) return null;
     const now = Date.now();
     return {
       id: uid(), date: iso, sectionId, text: clean,
       notes: cleanNotes(notes), importance: cleanImportance(importance),
-      time: cleanTime(time), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
+      time: cleanTime(time), duration: Durations.clean(duration), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
       done: false, created: now, updated: now,
     };
   }
@@ -354,8 +357,8 @@ const Store = (() => {
     return t;
   }
 
-  // patch may contain: text, notes, importance, done, date, sectionId, time, reminders.
-  // For a repeating occurrence, only text/notes/importance/done apply (to that day only).
+  // patch may contain: text, notes, importance, done, date, sectionId, time, duration, reminders.
+  // For a repeating occurrence, only text/notes/importance/duration/done apply (to that day only).
   function updateTask(id, patch) {
     const parts = splitId(id);
     if (parts) return updateOccurrence(parts[0], parts[1], patch);
@@ -369,6 +372,7 @@ const Store = (() => {
     if ('date' in patch && isIsoDate(patch.date)) { t.date = patch.date; content = true; }
     if ('sectionId' in patch && section(patch.sectionId)) t.sectionId = patch.sectionId;
     if ('time' in patch) { t.time = cleanTime(patch.time); content = true; }
+    if ('duration' in patch) t.duration = Durations.clean(patch.duration);
     if ('reminders' in patch) { t.reminders = cleanReminders(patch.reminders); content = true; }
     if (content) t.updated = Date.now();
     changed();
@@ -386,7 +390,7 @@ const Store = (() => {
 
   // ---- Repeating tasks ----
 
-  function addSeries({ start, rule, end, sectionId, text, notes = '', importance = 'none', time = '', reminders = [], origin = null }) {
+  function addSeries({ start, rule, end, sectionId, text, notes = '', importance = 'none', time = '', duration = 0, reminders = [], origin = null }) {
     const r = Recurrence.cleanRule(rule);
     const clean = cleanText(text);
     if (!r || !clean || !section(sectionId) || !isIsoDate(start)) return null;
@@ -394,7 +398,7 @@ const Store = (() => {
     const s = {
       id: uid(), start, rule: r, end: Recurrence.cleanEnd(end),
       sectionId, text: clean, notes: cleanNotes(notes), importance: cleanImportance(importance),
-      time: cleanTime(time), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
+      time: cleanTime(time), duration: Durations.clean(duration), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
       exceptions: {}, created: now, updated: now,
     };
     data.series.push(s);
@@ -412,14 +416,15 @@ const Store = (() => {
     if ('importance' in patch) s.importance = cleanImportance(patch.importance);
     if ('sectionId' in patch && section(patch.sectionId)) s.sectionId = patch.sectionId;
     if ('time' in patch) s.time = cleanTime(patch.time);
+    if ('duration' in patch) s.duration = Durations.clean(patch.duration);
     if ('reminders' in patch) s.reminders = cleanReminders(patch.reminders);
     if ('start' in patch && isIsoDate(patch.start)) s.start = patch.start;
     if ('rule' in patch) { const r = Recurrence.cleanRule(patch.rule); if (r) s.rule = r; }
     if ('end' in patch) s.end = Recurrence.cleanEnd(patch.end);
     // Moved to other days? Ticks and deleted days move along.
     s.exceptions = Recurrence.moveDates(before, s, s.exceptions);
-    // Applying to all occurrences replaces one-day text/notes/importance changes.
-    for (const ex of Object.values(s.exceptions)) { delete ex.text; delete ex.notes; delete ex.importance; }
+    // Applying to all occurrences replaces one-day text/notes/importance/duration changes.
+    for (const ex of Object.values(s.exceptions)) { delete ex.text; delete ex.notes; delete ex.importance; delete ex.duration; }
     s.updated = Date.now();
     changed();
   }
@@ -440,6 +445,7 @@ const Store = (() => {
     if ('text' in patch) { const clean = cleanText(patch.text); if (clean) { ex.text = clean; ex.updated = Date.now(); } }
     if ('notes' in patch) { ex.notes = cleanNotes(patch.notes); ex.updated = Date.now(); }
     if ('importance' in patch) ex.importance = cleanImportance(patch.importance);
+    if ('duration' in patch) ex.duration = Durations.clean(patch.duration);
     changed();
   }
 

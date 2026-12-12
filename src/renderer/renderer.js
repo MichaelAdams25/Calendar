@@ -36,7 +36,7 @@ views.year.button.addEventListener('click', () => showView('year'));
 
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
-  if (SectionsDialog.isOpen() || GoogleDialog.isOpen() || TaskDialog.isOpen() || ArtDialog.isOpen()) return;
+  if (SectionsDialog.isOpen() || GoogleDialog.isOpen() || TaskDialog.isOpen() || SettingsDialog.isOpen()) return;
   if (currentView === 'day') {
     if (e.key === 'ArrowLeft') DayView.step(-1);
     else if (e.key === 'ArrowRight') DayView.step(1);
@@ -103,7 +103,8 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   TaskDialog.init();
   Reminders.init();
   Art.init();
-  ArtDialog.init();
+  SettingsDialog.init();
+  ArtSettings.init();
   GooglePush.init();
 
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.

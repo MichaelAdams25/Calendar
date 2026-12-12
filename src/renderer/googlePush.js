@@ -13,7 +13,8 @@
 //    (retries after 1, 5, 15 and 60 minutes, and when the network returns).
 //
 // What is sent:
-//  - One-off to-dos -> single events (all-day, or 30 minutes at the task's time).
+//  - One-off to-dos -> single events (all-day, or at the task's time for as
+//    long as its duration; 30 minutes if it has none).
 //    Done to-dos get a check mark in front of the title.
 //  - Repeating to-dos -> one repeating event (RRULE). Deleted or moved
 //    occurrences are left out (EXDATE).
@@ -31,6 +32,7 @@ const GooglePush = (() => {
   const HISTORY_DAYS = 30;
   const BATCH = 25;
   const RETRY_MS = [60e3, 5 * 60e3, 15 * 60e3, 60 * 60e3];
+  const DEFAULT_MINUTES = 30; // event length for timed to-dos without a duration
   const GOOGLE_MAX_REMINDER = 40320; // minutes (4 weeks)
   const COLOR_FOR = { low: '10', medium: '5', high: '6', critical: '11' }; // Basil, Banana, Tangerine, Tomato
   const WEEKDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -57,12 +59,12 @@ const GooglePush = (() => {
   const utcStamp = (d) => `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
   const compact = (iso) => iso.replace(/-/g, '');
 
-  function timing(iso, time) {
+  function timing(iso, time, duration) {
     if (!time) return { start: { date: iso }, end: { date: Dates.iso(Dates.addDays(Recurrence.parse(iso), 1)) } };
     const start = Reminders.dueAt(iso, time);
     return {
       start: { dateTime: localStamp(start), timeZone: TZ },
-      end: { dateTime: localStamp(new Date(start.getTime() + 30 * 60000)), timeZone: TZ },
+      end: { dateTime: localStamp(new Date(start.getTime() + (duration || DEFAULT_MINUTES) * 60000)), timeZone: TZ },
     };
   }
 
@@ -78,6 +80,8 @@ const GooglePush = (() => {
     const lines = [];
     if (f.notes) lines.push(f.notes, '');
     lines.push(`Section: ${sec ? sec.name : '-'}${f.importance !== 'none' ? ` · Importance: ${DayTheme.level(f.importance).label}` : ''}`);
+    // All-day events can't show a length, so write it down.
+    if (f.duration && !f.time) lines.push(`Estimated time: ${Durations.label(f.duration)}`);
     lines.push('Added by the Calendar app. Edit it there; changes made here are not copied back.');
     const ev = {
       summary: f.text,
@@ -91,7 +95,7 @@ const GooglePush = (() => {
   }
 
   function taskEvent(t) {
-    const ev = { ...baseEvent(t, `t:${t.id}`), ...timing(t.date, t.time) };
+    const ev = { ...baseEvent(t, `t:${t.id}`), ...timing(t.date, t.time, t.duration) };
     if (t.done) ev.summary = `✓ ${t.text}`;
     return ev;
   }
@@ -101,7 +105,7 @@ const GooglePush = (() => {
     const start = Recurrence.parse(s.start);
     const first = Recurrence.between(s, start, Dates.addDays(start, 800))[0];
     if (!first) return null;
-    const ev = { ...baseEvent(s, `s:${s.id}`), ...timing(first, s.time) };
+    const ev = { ...baseEvent(s, `s:${s.id}`), ...timing(first, s.time, s.duration) };
 
     const rule = [`FREQ=${s.rule.freq.toUpperCase()}`];
     if (s.rule.interval > 1) rule.push(`INTERVAL=${s.rule.interval}`);

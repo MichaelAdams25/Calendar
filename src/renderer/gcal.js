@@ -23,6 +23,7 @@ const GCal = (() => {
     for (const raw of data.events || []) {
       const cal = calendars.get(raw.calendarId) || { name: '', color: '#7aa7ff' };
       const ev = { ...raw, color: cal.color, calendarName: cal.name };
+      ev.duration = 0; // minutes; all-day events have none
       let first, endExclusive;
       if (ev.allDay) {
         first = localDate(ev.start);
@@ -31,6 +32,7 @@ const GCal = (() => {
       } else {
         ev.startTime = new Date(ev.start);
         ev.endTime = new Date(ev.end);
+        ev.duration = Durations.clean(Math.round((ev.endTime - ev.startTime) / 60000));
         first = Dates.startOfDay(ev.startTime);
         // A timed event shows on every day it overlaps (an event ending at midnight doesn't spill over).
         endExclusive = ev.endTime > ev.startTime ? ev.endTime : Dates.addDays(first, 1);

@@ -77,7 +77,8 @@ add, edit, tick or delete a to-do, just that to-do is updated in Google.
 Changes made while offline are sent when you're back online. Turn it off, send
 now, or remove the whole calendar from Google in the app's **Google** window.
 
-- One-off to-dos become events (all-day, or 30 minutes at the to-do's time) and
+- One-off to-dos become events (all-day, or at the to-do's time for as long as its
+  duration, or 30 minutes if it has none) and
   are marked "free", so they don't block your time.
 - Repeating to-dos become repeating events.
 - Importance sets the event colour. Reminders become Google reminders (Google

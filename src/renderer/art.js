@@ -111,14 +111,10 @@ const Art = (() => {
   };
 })();
 
-// "Artwork" window: on/off, strength, and the folder button.
-const ArtDialog = (() => {
+// Settings page "Background and Images": on/off, strength, and the folder button.
+const ArtSettings = (() => {
   const $ = (id) => document.getElementById(id);
-  const modal = $('art-dialog');
-
-  const isOpen = () => !modal.classList.contains('hidden');
-  function open() { modal.classList.remove('hidden'); render(); }
-  function close() { modal.classList.add('hidden'); }
+  const PAGE = 'background';
 
   function render() {
     const s = Store.settings().art;
@@ -142,16 +138,13 @@ const ArtDialog = (() => {
   }
 
   function init() {
-    $('open-art').addEventListener('click', open);
-    $('art-close').addEventListener('click', close);
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) close(); });
+    SettingsDialog.addPage({ id: PAGE, label: 'Background and Images', panel: $('settings-background'), onShow: render });
     $('art-enabled').addEventListener('change', (e) => { Store.updateArtSettings({ enabled: e.target.checked }); render(); });
     $('art-strength').addEventListener('input', (e) => Store.updateArtSettings({ strength: Number(e.target.value) }));
     $('art-open-folder').addEventListener('click', () => Art.openFolder());
     $('art-refresh').addEventListener('click', () => Art.refresh());
-    Art.onChange(() => { if (isOpen()) render(); });
+    Art.onChange(() => { if (SettingsDialog.isShowing(PAGE)) render(); });
   }
 
-  return { init, open, close, isOpen };
+  return { init };
 })();
