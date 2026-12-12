@@ -73,7 +73,7 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
 - Main process logs page load and renderer errors to the terminal.
 
 ## Planned / ideas (from the user)
-- **AI helper for Suggested Tasks** (e.g. from the user's email): only the receiving side exists. Suggested first step: an assistant outside the app that can read the email writes `suggestions/email.json`. Built into the app it would need an AI service key (paid per use) or a local model, plus Gmail read permission in the Google client. Ask the user before anything reads their email.
+- **AI helper for Suggested Tasks** (e.g. from the user's email): planned in `docs/email-helper-plan.md`, waiting for the user's answers there; **do not connect or schedule anything until they say so**. Only the receiving side exists. Suggested first step: an assistant outside the app that can read the email writes `suggestions/email.json`. Built into the app it would need an AI service key (paid per use) or a local model, plus Gmail read permission in the Google client. Ask the user before anything reads their email.
 - **Android version** (later, only an idea): Electron doesn't run on Android, but `src/renderer/` is plain web code that only talks to the PC through `window.calendarApi`, so it could go in a wrapper such as Capacitor with that bridge rewritten. Needs: phone storage, scheduled phone notifications (reminders are now checked by a running page), Google sign-in for Android, artwork from the phone, a narrow touch layout (hover buttons, double-click, the card fan), and two-way sync between PC and phone, which is the biggest part. Keep new PC-only features behind `calendarApi`.
 - GitHub: later, after the user has tidied their repositories.
 
