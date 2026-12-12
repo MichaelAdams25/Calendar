@@ -26,10 +26,10 @@ const DayView = (() => {
   function measure() {
     const W = carousel.clientWidth;
     const H = carousel.clientHeight;
-    const cardH = Math.max(160, Math.min(H * 0.9, 480));
+    const cardH = Math.max(160, Math.min(H * 0.96, 530));
     const cardW = cardH * 0.68;
     const cx0 = Math.max(W * 0.28, cardW * 1.05);              // focused card centre (room for yesterday)
-    const firstX = cx0 + cardW * 0.66;                          // first future card
+    const firstX = cx0 + cardW * 0.62;                          // first future card
     const lastScale = scaleFor(NEXT_VISIBLE);
     const lastX = Math.max(firstX + 40, W - 24 - (cardW * lastScale) / 2);
     // Expanded: from the top of the view (over the date heading) to its bottom.
@@ -44,7 +44,8 @@ const DayView = (() => {
     return g;
   }
 
-  function scaleFor(i) { return 1 - 0.09 * i; }
+  // The other cards are a step smaller, so the focused one stands out.
+  function scaleFor(i) { return i ? 0.95 - 0.095 * i : 1; }
 
   // Where a card sits for a given offset from the focused day.
   // fog: 0 = full colour, 1 = fully greyed out.
@@ -57,7 +58,7 @@ const DayView = (() => {
     }
     // Future cards: gaps get tighter the further out they are.
     const t = NEXT_VISIBLE > 1 ? (offset - 1) / (NEXT_VISIBLE - 1) : 0;
-    const eased = 1 - Math.pow(1 - t, 1.5);
+    const eased = 1 - Math.pow(1 - t, 1.3);
     return {
       x: g.firstX + (g.lastX - g.firstX) * eased,
       scale: scaleFor(offset),

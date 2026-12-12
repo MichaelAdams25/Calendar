@@ -53,7 +53,7 @@ function registerNotifications({ showWindow, getWindow, NotificationImpl = Notif
   const live = new Set(); // keep notifications referenced until they're closed (otherwise clicks can be lost)
 
   ipcMain.handle('reminder:notify', (_e, payload) => {
-    const { title, body, date, popUp } = payload || {};
+    const { title, body, date, popUp, taskId, kind } = payload || {};
     if (popUp) bringUp(getWindow());
     if (!NotificationImpl.isSupported()) return false;
     // Only one reminder at a time: a new one covers everything still open (see reminders.js).
@@ -69,7 +69,7 @@ function registerNotifications({ showWindow, getWindow, NotificationImpl = Notif
     n.on('click', () => {
       showWindow();
       const win = getWindow();
-      if (win && typeof date === 'string') win.webContents.send('reminder:open', { date });
+      if (win && typeof date === 'string') win.webContents.send('reminder:open', { date, taskId, kind });
       done();
     });
     n.on('close', done);

@@ -1,7 +1,7 @@
-// "Sections" window: rename, add, reorder, recolour and delete to-do sections.
+// Settings page "Sections": rename, add, reorder, recolour and delete to-do sections.
 
-const SectionsDialog = (() => {
-  const modal = document.getElementById('sections-dialog');
+const SectionsSettings = (() => {
+  const PAGE = 'sections';
   const list = document.getElementById('sections-list');
   const form = document.getElementById('section-add-form');
   const addInput = document.getElementById('section-add-input');
@@ -14,22 +14,6 @@ const SectionsDialog = (() => {
     if (text != null) e.textContent = text;
     return e;
   };
-
-  function isOpen() { return !modal.classList.contains('hidden'); }
-
-  function open() {
-    modal.classList.remove('hidden');
-    render();
-    addInput.value = '';
-    requestAnimationFrame(() => addInput.focus());
-  }
-
-  function close() {
-    ColorPicker.close();
-    // Save a rename still being typed.
-    if (document.activeElement && list.contains(document.activeElement)) document.activeElement.blur();
-    modal.classList.add('hidden');
-  }
 
   function render() {
     const secs = Store.sections();
@@ -92,10 +76,7 @@ const SectionsDialog = (() => {
   }
 
   function init() {
-    document.getElementById('open-sections').addEventListener('click', open);
-    document.getElementById('sections-close').addEventListener('click', close);
-    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); }); // click the dim backdrop
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) close(); });
+    SettingsDialog.addPage({ id: PAGE, label: 'Sections', panel: document.getElementById('settings-sections'), onShow: render });
 
     // Colour for the next new section (null = automatic green-blue shade).
     const newSwatch = document.getElementById('section-add-color');
@@ -117,8 +98,8 @@ const SectionsDialog = (() => {
       addInput.focus();
     });
 
-    Store.onChange(() => { if (isOpen() && !skipRedraw) render(); });
+    Store.onChange(() => { if (SettingsDialog.isShowing(PAGE) && !skipRedraw) render(); });
   }
 
-  return { init, open, close, isOpen };
+  return { init };
 })();

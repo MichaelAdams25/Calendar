@@ -212,7 +212,7 @@ const Toasts = (() => {
 
   const bodyOf = (i) => [i.opener, i.when, i.section].filter(Boolean).join(' · ');
 
-  const focusTitle = (i) => (i.kind === 'start' ? `Focus: ${i.title}` : `Time's up: ${i.title}`);
+  const focusTitle = (i) => ({ start: `Focus: ${i.title}`, break: "Don't forget to take breaks!", end: `Time's up: ${i.title}` }[i.kind]);
 
   // Adds reminders and returns the Windows notification that covers all that are waiting.
   function add(items, now) {
@@ -223,14 +223,16 @@ const Toasts = (() => {
     line = others[Math.floor(Math.random() * others.length)];
     render();
 
-    const focus = items.find((i) => i.kind);
+    const focus = items.find((i) => i.kind && i.kind !== 'break') || items.find((i) => i.kind);
     if (focus) {
       const others = waiting.length - 1;
       return {
         title: focusTitle(focus),
-        body: [focus.text, others ? `(${others} other reminder${others === 1 ? '' : 's'} waiting)` : ''].filter(Boolean).join('\n'),
+        body: [focus.text, focus.kind === 'start' ? 'Click here if you are starting now.' : '', others ? `(${others} other reminder${others === 1 ? '' : 's'} waiting)` : ''].filter(Boolean).join('\n'),
         date: focus.date,
-        popUp: true, // bring the app into view too
+        taskId: focus.taskId,
+        kind: focus.kind,
+        popUp: focus.kind !== 'break', // bring the app into view too
       };
     }
     if (waiting.length === 1) return { title: waiting[0].title, body: bodyOf(waiting[0]), date: waiting[0].date };
@@ -271,14 +273,23 @@ const Toasts = (() => {
     const actions = make('div', 'toast-actions');
     if (i.kind === 'start') {
       actions.append(button('toast-btn primary', 'In Progress', act((task) => Focus.setInProgress(task, true))));
+    } else if (i.kind === 'break') {
+      actions.append(button('toast-btn primary', 'Thanks!', () => resolve([i.taskId])));
     } else {
-      actions.append(
-        button('toast-btn primary', "Yes, it's done", act(Focus.complete)),
-        button('toast-btn', '15 more minutes', act((task) => Focus.moreTime(task))),
-      );
+      actions.append(button('toast-btn primary', "Yes, it's done", act(Focus.complete)));
     }
-    actions.append(button('toast-btn', 'Show task', () => openDay(i.date)));
+    if (i.kind !== 'break') actions.append(button('toast-btn', 'Show task', () => openDay(i.date)));
     t.append(head, make('div', 'toast-body', i.text), actions);
+
+    if (i.kind === 'end') { // not finished: more time, or leave it
+      const more = make('div', 'toast-actions');
+      for (const m of Focus.EXTRA_MINUTES) {
+        more.append(button('toast-btn', m === 60 ? '1 hour' : `${m} min`, act((task) => Focus.moreTime(task, m)), `Check in again in ${m} minutes`));
+      }
+      const stop = make('div', 'toast-actions');
+      stop.append(button('toast-btn', 'Stop asking', act(Focus.stopAsking), 'No more questions about this one. It stays on your list.'));
+      t.append(make('div', 'toast-label', 'Not yet? Check in again in:'), more, stop);
+    }
     return t;
   }
 
@@ -329,9 +340,16 @@ const Toasts = (() => {
     DayView.setFocus(new Date(y, m - 1, d));
   }
 
-  // The Windows notification for a single reminder was clicked.
-  function openedFromWindows(iso) {
+  // The Windows notification was clicked. For a focus to-do waiting to be
+  // started, that counts as "In Progress".
+  function openedFromWindows({ date: iso, taskId, kind }) {
     openDay(iso);
+    if (kind) {
+      const task = Store.task(taskId);
+      if (kind === 'start' && task && Focus.isOn(task) && !task.done) Focus.setInProgress(task, true);
+      if (kind === 'break') resolve([taskId]);
+      return; // a check-in stays until it's answered
+    }
     if (waiting.length === 1 && !waiting[0].kind && waiting[0].date === iso) resolve([waiting[0].taskId]);
   }
 

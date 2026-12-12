@@ -18,8 +18,7 @@
     </div>
     <div class="header-actions">
       <button id="open-google" class="header-btn google-btn"><span class="status-dot"></span>Google</button>
-      <button id="open-sections" class="header-btn" title="Rename, add or recolour to-do sections">Sections</button>
-      <button id="open-settings" class="header-btn" title="Customize the calendar">Settings</button>
+      <button id="open-settings" class="header-btn" title="Sections, background, sorting and text">Settings</button>
       <div class="view-toggle" role="tablist">
         <button id="show-day" class="active" role="tab">Days</button>
         <button id="show-month" role="tab">Month</button>
@@ -93,23 +92,6 @@
     </section>
   </main>
 
-  <!-- Sections window -->
-  <div id="sections-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sections-title">
-    <div class="modal-card">
-      <header class="modal-head">
-        <h2 id="sections-title">Sections</h2>
-        <button id="sections-close" class="icon-btn" title="Close (Esc)">&times;</button>
-      </header>
-      <p class="modal-hint">Edit a name to rename it. Click a colour dot to pick a colour, or leave it on Automatic for the green&ndash;blue shades.</p>
-      <ul id="sections-list" class="sections-list"></ul>
-      <form id="section-add-form" class="section-add">
-        <button type="button" id="section-add-color" class="section-swatch" aria-label="Colour for the new section"></button>
-        <input id="section-add-input" placeholder="New section name" maxlength="40" aria-label="New section name">
-        <button type="submit">Add section</button>
-      </form>
-    </div>
-  </div>
-
   <!-- Create / edit task window -->
   <div id="task-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
     <form id="task-form" class="modal-card task-card" novalidate autocomplete="off">
@@ -122,6 +104,12 @@
       <div class="field">
         <span class="field-label" id="task-section-label">Section</span>
         <div id="task-sections" class="pill-group" role="radiogroup" aria-labelledby="task-section-label"></div>
+        <div id="task-new-section" class="section-add new-section hidden">
+          <button type="button" id="task-new-section-color" class="section-swatch" aria-label="Colour for the new section"></button>
+          <input id="task-new-section-name" placeholder="New section name" maxlength="40" aria-label="New section name">
+          <button type="button" id="task-new-section-add">Add section</button>
+          <button type="button" id="task-new-section-cancel" class="plain">Cancel</button>
+        </div>
       </div>
 
       <div class="field">
@@ -251,6 +239,16 @@
       <div class="settings-layout">
         <nav id="settings-nav" class="settings-nav" aria-label="Settings pages"></nav>
         <div id="settings-pages" class="settings-pages">
+          <section id="settings-sections" class="settings-page hidden" aria-labelledby="settings-sections-title">
+            <h3 id="settings-sections-title">Sections</h3>
+            <p class="modal-hint">Edit a name to rename it. Click a colour dot to pick a colour, or leave it on Automatic for the green&ndash;blue shades.</p>
+            <ul id="sections-list" class="sections-list"></ul>
+            <form id="section-add-form" class="section-add">
+              <button type="button" id="section-add-color" class="section-swatch" aria-label="Colour for the new section"></button>
+              <input id="section-add-input" placeholder="New section name" maxlength="40" aria-label="New section name">
+              <button type="submit">Add section</button>
+            </form>
+          </section>
           <section id="settings-background" class="settings-page hidden" aria-labelledby="settings-background-title">
             <h3 id="settings-background-title">Background and Images</h3>
             <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
@@ -312,7 +310,7 @@
   <script src="dayTheme.js"></script>
   <script src="todos.js"></script>
   <script src="colorPicker.js"></script>
-  <script src="sectionsDialog.js"></script>
+  <script src="sectionsSettings.js"></script>
   <script src="taskDialog.js"></script>
   <script src="reminders.js"></script>
   <script src="focusMode.js"></script>

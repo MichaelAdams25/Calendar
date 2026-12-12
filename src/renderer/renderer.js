@@ -36,7 +36,7 @@ views.year.button.addEventListener('click', () => showView('year'));
 
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
-  if (SectionsDialog.isOpen() || GoogleDialog.isOpen() || TaskDialog.isOpen() || SettingsDialog.isOpen()) return;
+  if (GoogleDialog.isOpen() || TaskDialog.isOpen() || SettingsDialog.isOpen()) return;
   if (currentView === 'day') {
     if (e.key === 'ArrowLeft') DayView.step(-1);
     else if (e.key === 'ArrowRight') DayView.step(1);
@@ -99,7 +99,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
     pickDay: (date) => { DayView.setFocus(date); showView('day'); },
     pickMonth: (date) => showView('month', date),
   });
-  SectionsDialog.init();
+  SectionsSettings.init();
   GoogleDialog.init();
   TaskDialog.init();
   Reminders.init();
@@ -114,7 +114,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.
   const api = window.calendarApi;
   if (api) {
-    api.onReminderOpen(({ date }) => Toasts.openedFromWindows(date));
+    api.onReminderOpen((payload) => Toasts.openedFromWindows(payload));
     api.onCreateTask(() => { if (!TaskDialog.isOpen()) TaskDialog.open(); });
   }
 });

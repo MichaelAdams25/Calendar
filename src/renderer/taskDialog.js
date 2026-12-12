@@ -102,6 +102,42 @@ const TaskDialog = (() => {
     if (!secs.some((s) => s.id === sectionId)) sectionId = secs[0] && secs[0].id;
     sectionsBox.replaceChildren(...secs.map((s) =>
       pill(s.name, Store.sectionColor(s), s.id === sectionId, () => pickSection(s))));
+    const add = make('button', 'pill add', '+ New section');
+    add.type = 'button';
+    add.addEventListener('click', () => toggleNewSection(true));
+    sectionsBox.append(add);
+  }
+
+  // ---- New section ----
+
+  const newSection = $('task-new-section');
+  const newSectionName = $('task-new-section-name');
+  const newSectionSwatch = $('task-new-section-color');
+  const AUTO_COLOR = 'hsl(170 65% 72%)';
+  let newSectionColor = null; // null = automatic
+
+  function setNewSectionColor(c) {
+    newSectionColor = c;
+    newSectionSwatch.style.setProperty('--sec-color', c || AUTO_COLOR);
+    newSectionSwatch.classList.toggle('is-auto', !c);
+    newSectionSwatch.title = c ? 'Colour for the new section' : 'Colour for the new section (automatic green–blue)';
+  }
+  const newSectionOpen = () => !newSection.classList.contains('hidden');
+  function toggleNewSection(show) {
+    ColorPicker.close();
+    newSection.classList.toggle('hidden', !show);
+    newSectionName.value = '';
+    setNewSectionColor(null);
+    if (show) newSectionName.focus();
+  }
+  // Adds it and selects it; an existing name just gets selected.
+  function addNewSection() {
+    const name = newSectionName.value.trim();
+    if (!name) { newSectionName.focus(); return; }
+    const same = Store.sections().find((s) => s.name.toLowerCase() === name.toLowerCase());
+    const s = same || Store.addSection(name, newSectionColor);
+    toggleNewSection(false);
+    if (s) pickSection(s);
   }
 
   // Anniversaries and birthdays come round every year, so picking such a section
@@ -471,6 +507,7 @@ const TaskDialog = (() => {
     endUntil.value = end.type === 'until' ? end.until : '';
     endCount.value = end.type === 'count' ? end.count : 10;
 
+    toggleNewSection(false);
     renderSections();
     renderImportance();
     setDate(d);
@@ -481,6 +518,7 @@ const TaskDialog = (() => {
   }
 
   function close() {
+    ColorPicker.close();
     modal.classList.add('hidden');
     togglePicker(false);
     editingId = null;
@@ -525,6 +563,7 @@ const TaskDialog = (() => {
   function submit() {
     const text = textInput.value.trim();
     if (!text) { showError('Give the task a name.'); textInput.focus(); return; }
+    if (newSectionOpen() && newSectionName.value.trim()) addNewSection(); // typed but not added yet
     if (!sectionId) { showError('Choose a section.'); return; }
     if (Number.isNaN(date.getTime())) { showError('Choose a valid date.'); return; }
     const duration = currentDuration();
@@ -604,6 +643,7 @@ const TaskDialog = (() => {
         e.preventDefault();
         e.stopPropagation();
         if (!picker.classList.contains('hidden')) togglePicker(false);
+        else if (newSectionOpen()) toggleNewSection(false);
         else close();
       }
     });
@@ -634,6 +674,15 @@ const TaskDialog = (() => {
     // Time
     timeInput.addEventListener('input', () => { timeClear.classList.toggle('hidden', !timeInput.value); renderDuration(); renderReminders(); });
     timeClear.addEventListener('click', () => { timeInput.value = ''; timeClear.classList.add('hidden'); renderDuration(); renderReminders(); });
+
+    newSectionSwatch.addEventListener('click', () => ColorPicker.open(newSectionSwatch, {
+      current: newSectionColor, autoColor: AUTO_COLOR, onPick: setNewSectionColor,
+    }));
+    newSectionName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); addNewSection(); }
+    });
+    $('task-new-section-add').addEventListener('click', addNewSection);
+    $('task-new-section-cancel').addEventListener('click', () => toggleNewSection(false));
 
     $('task-sub-add').addEventListener('click', () => addSub());
     focusBox.addEventListener('change', renderFocus);

@@ -34,7 +34,12 @@ const SettingsDialog = (() => {
     show(id);
     nav.querySelector('.active')?.focus();
   }
-  function close() { modal.classList.add('hidden'); }
+  function close() {
+    ColorPicker.close();
+    // Save a name still being typed.
+    if (modal.contains(document.activeElement)) document.activeElement.blur();
+    modal.classList.add('hidden');
+  }
 
   function addPage({ id, label, panel, onShow }) {
     const button = document.createElement('button');

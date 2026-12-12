@@ -127,17 +127,6 @@ const Todos = (() => {
       if (openAdd && openAdd.date === iso && openAdd.sectionId === sec.id) wrap.append(addBox(iso, sec));
       columns.append(wrap);
     }
-    body.append(cardLinks(date));
-  }
-
-  function cardLinks(date) {
-    const links = make('div', 'card-links');
-    const detailed = make('button', 'manage-sections', 'New task with details');
-    detailed.addEventListener('click', () => TaskDialog.open({ date }));
-    const manage = make('button', 'manage-sections', 'Edit sections');
-    manage.addEventListener('click', () => SectionsDialog.open());
-    links.append(detailed, manage);
-    return links;
   }
 
   // ---- Focused card, sorted by time ----
@@ -189,7 +178,6 @@ const Todos = (() => {
       body.append(wrap);
     }
     if (!groups.length) body.append(make('div', 'card-empty', 'No to-dos'));
-    body.append(cardLinks(date));
   }
 
   // ---- Settings page "Sorting" ----

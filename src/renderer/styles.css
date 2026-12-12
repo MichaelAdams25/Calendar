@@ -162,7 +162,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .art-path { user-select: text; word-break: break-all; color: #a9b4c9; }
 
 /* ---- Day carousel ---- */
-.carousel { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.carousel { position: relative; flex: 1; min-height: 0; } /* #day-view clips; the cards' glow may reach outside */
 
 .day-card {
   --card-accent: var(--accent);
@@ -267,7 +267,6 @@ main { flex: 1; min-height: 0; display: flex; }
 .card-tab-arrow { width: 0.5em; height: 0.5em; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.12em) rotate(45deg); }
 .is-expanded .card-tab-arrow { transform: translateY(0.12em) rotate(225deg); }
 /* The expanded card covers the date heading (the card shows the date itself). */
-.card-expanded .carousel { overflow: visible; }
 .card-expanded #day-label { display: none; }
 .card-expanded #day-prev { margin-left: auto; }   /* buttons move right, clear of the card */
 .card-expanded #day-today { margin-left: 0; }
@@ -517,8 +516,6 @@ main { flex: 1; min-height: 0; display: flex; }
 .todo-edit:hover { color: var(--text); }
 .mini-imp { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--imp-color); margin-right: 0.4em; vertical-align: 0.05em; }
 .day-card.is-future .mini-imp { margin: 0 0 0 0.4em; float: right; margin-top: 0.35em; }
-.card-links { display: flex; gap: 1em; flex-wrap: wrap; }
-.card-links .manage-sections { align-self: auto; }
 
 .todo-del {
   flex: none;
@@ -546,19 +543,6 @@ main { flex: 1; min-height: 0; display: flex; }
 .todo-add-input:focus, .inline-edit:focus { border-color: var(--sec-color, var(--accent)); }
 .inline-edit { flex: 1; }
 .sec-name + .inline-edit, .todo-sec-head .inline-edit { font-size: 0.9em; }
-
-.manage-sections {
-  align-self: flex-start;
-  margin-top: 0.2em;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--muted);
-  font-size: calc(clamp(11px, 0.58em, 13px) * var(--text-scale));
-  text-decoration: underline;
-  cursor: pointer;
-}
-.manage-sections:hover { color: var(--text); }
 
 /* ---- Google Calendar events on cards ---- */
 .card-events { display: flex; flex-direction: column; gap: 3px; }
@@ -1066,6 +1050,8 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .toast-close { background: none; border: 0; color: var(--muted); font-size: calc(18px * var(--text-scale)); cursor: pointer; line-height: 1; }
 .toast-close:hover { color: var(--text); }
 .toast-body { font-size: calc(13px * var(--text-scale)); color: #b9bfcb; line-height: 1.4; }
+.toast-label { margin-top: 4px; font-size: calc(13px * var(--text-scale)); color: #b9bfcb; }
+.toast .toast-actions { flex-wrap: wrap; }
 .toast-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .toast-row { display: flex; align-items: stretch; gap: 4px; }
 .toast-open {
@@ -1198,7 +1184,7 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
   outline: none;
 }
 .section-name:focus { border-color: var(--sec-color); }
-.section-count { color: var(--muted); font-size: calc(12px * var(--text-scale)); width: 64px; text-align: right; flex: none; }
+.section-count { color: var(--muted); font-size: calc(12px * var(--text-scale)); min-width: 64px; white-space: nowrap; text-align: right; flex: none; }
 .section-btn {
   background: var(--cell);
   color: var(--text);
@@ -1215,7 +1201,10 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .section-del { padding: 0 10px; }
 .section-del:hover:not(:disabled) { color: #ff8a8a; border-color: #7a3b3b; }
 
-.section-add { display: flex; gap: 8px; }
+.section-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.section-add.hidden { display: none; }
+.pill.add { border-style: dashed; color: #c9ccd4; }
+.pill.add:hover { color: var(--text); border-color: var(--accent); }
 .section-add input {
   flex: 1;
   font: inherit;
@@ -1228,7 +1217,9 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
   outline: none;
 }
 .section-add input:focus { border-color: var(--accent); }
-.section-add button {
+.section-add input { min-width: 140px; }
+.section-add button:not(.section-swatch) { min-height: 36px; }
+.section-add button:not(.section-swatch):not(.plain) {
   background: var(--accent);
   color: #fff;
   border: 0;
@@ -1237,3 +1228,4 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
   font-size: calc(14px * var(--text-scale));
   cursor: pointer;
 }
+.section-add .plain { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0 12px; color: var(--text); font-size: calc(14px * var(--text-scale)); cursor: pointer; }

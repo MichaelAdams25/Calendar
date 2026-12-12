@@ -17,7 +17,7 @@
 //                  "exceptions": { "YYYY-MM-DD": { done?, deleted?, text?, notes?, importance?, duration?, focus?, subtasks?, subDone?: [ids], updated? } },
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
-//   "focusLog": { "<task id>|<date>|<time>": { started, nudged, checked, until } },  // times in ms
+//   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
 //   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100, "sort": "section"|"time" },
 //                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool } },
@@ -183,7 +183,7 @@ const Store = (() => {
     const focusLog = {};
     for (const [k, v] of Object.entries(raw.focusLog || {})) {
       if (!v || typeof v !== 'object') continue;
-      const kept = Object.fromEntries(['started', 'nudged', 'checked', 'until'].filter((f) => Number.isFinite(v[f])).map((f) => [f, v[f]]));
+      const kept = Object.fromEntries(['started', 'nudged', 'rested', 'checked', 'until', 'stopped'].filter((f) => Number.isFinite(v[f])).map((f) => [f, v[f]]));
       if (Math.max(0, ...Object.values(kept)) > cutoff) focusLog[k] = kept;
     }
 
