@@ -12,6 +12,34 @@ const Reminders = (() => {
   const CATCH_UP_MS = 24 * 3600 * 1000;
   const CHECK_EVERY_MS = 30 * 1000;
   const SNOOZE_MS = 10 * 60 * 1000;
+  const JUST_NOW_MS = 5 * 60 * 1000; // later than this counts as missed
+
+  // Said when a task is due to begin. Add or change lines freely.
+  const READY_LINES = [
+    'Task ready and waiting',
+    'Your chariot awaits! (Task begin)',
+    "Oi, look 'ere, stuff to be done!",
+    'Hear ye, hear ye! A task begins!',
+    'The stars have aligned. So has your schedule.',
+    'Ding! Fresh out of the oven: one task',
+    'Adventure calls! (It says it\'s this task)',
+    'Places, everyone! Curtain up!',
+    'Psst... it\'s time',
+    'A wild task appears!',
+    'Ahoy! Task off the starboard bow!',
+    'Your future self says thanks in advance',
+    'Ready when you are, captain',
+    'Three, two, one... lift-off!',
+    'Tea down, sleeves up. Off we go!',
+    'This task has been looking forward to meeting you',
+  ];
+  let lastLine = -1;
+  function readyLine() { // random, but never the same one twice in a row
+    let i;
+    do { i = Math.floor(Math.random() * READY_LINES.length); } while (i === lastLine && READY_LINES.length > 1);
+    lastLine = i;
+    return READY_LINES[i];
+  }
 
   // Buttons offered in the task form (minutes before).
   const OPTIONS = [
@@ -75,21 +103,28 @@ const Reminders = (() => {
     return out.sort((a, b) => a.fireAt - b.fireAt);
   }
 
-  // "Due tomorrow at 3:00 PM" / "Due Sun, Dec 13 (in 3 days)"
+  // Before it starts: "Due tomorrow at 3:00 PM" / "Due Sun, Dec 13 (in 3 days)"
+  // Once it has:      "3:00 PM" / "Since 3:00 PM" / "Since yesterday at 3:00 PM"
   function whenText(task, due, now) {
     const days = Dates.diffDays(new Date(now), due);
     const day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : days === -1 ? 'yesterday' : dayFmt.format(due);
+    if (due.getTime() <= now) {
+      if (!task.time) return `Planned for ${day}`;
+      const time = timeFmt.format(due);
+      if (now - due.getTime() < JUST_NOW_MS) return time;
+      return `Since ${days === 0 ? time : `${day} at ${time}`}`;
+    }
     let text = `Due ${day}`;
     if (task.time) text += ` at ${timeFmt.format(due)}`;
     if (days > 1) text += ` (in ${days} days)`;
-    if (due.getTime() < now) text = `Overdue: was due ${day}${task.time ? ` at ${timeFmt.format(due)}` : ''}`;
     return text;
   }
 
   function fire(task, due, now, { missed = false } = {}) {
     const sec = Store.section(task.sectionId);
     const title = task.text;
-    const body = [missed ? 'Missed reminder' : null, whenText(task, due, now), sec ? sec.name : null].filter(Boolean).join(' · ');
+    const opener = missed ? 'While you were away' : due.getTime() <= now ? readyLine() : null;
+    const body = [opener, whenText(task, due, now), sec ? sec.name : null].filter(Boolean).join(' · ');
     const api = window.calendarApi;
     if (api && api.notify) api.notify({ title, body, date: task.date }).catch(() => {});
     Toasts.show({ taskId: task.id, date: task.date, title, body, importance: task.importance });
@@ -101,7 +136,7 @@ const Reminders = (() => {
       if (Store.wasFired(r.key)) continue;
       if (r.fireAt < (r.task.updated || 0) - 1000) { Store.markFired(r.key); continue; } // was already past when set
       Store.markFired(r.key);
-      fire(r.task, r.due, now, { missed: now - r.fireAt > 5 * 60000 });
+      fire(r.task, r.due, now, { missed: now - r.fireAt > JUST_NOW_MS });
     }
     for (const z of Store.snoozes().slice()) {
       if (z.fireAt > now) continue;
@@ -119,7 +154,7 @@ const Reminders = (() => {
     if (window.calendarApi) window.calendarApi.onClockResync(() => check());
   }
 
-  return { init, check, dueBetween, label, dueAt, snooze, OPTIONS, UNITS, DEFAULT_TIME };
+  return { init, check, dueBetween, label, dueAt, snooze, READY_LINES, OPTIONS, UNITS, DEFAULT_TIME };
 })();
 
 // In-app reminder pop-ups (bottom-right), shown alongside the Windows notification.

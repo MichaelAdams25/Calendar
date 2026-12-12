@@ -43,11 +43,13 @@ const Art = (() => {
   }
 
   function applySettings() {
-    const { enabled, strength } = Store.settings().art;
+    const { enabled } = Store.settings().art;
+    const opacity = Store.settings().art.opacity / 100;
     layer.classList.toggle('off', !enabled || !images.length);
-    // strength 0-100 -> how visible the art is
-    layer.style.setProperty('--art-opacity', (0.2 + (strength / 100) * 0.65).toFixed(3));
-    layer.style.setProperty('--art-gray', (0.9 - (strength / 100) * 0.5).toFixed(3));
+    layer.style.setProperty('--art-opacity', opacity.toFixed(3));
+    // The fainter the picture, the greyer; full colour at 100%.
+    const gray = opacity <= 0.85 ? 0.9 - (opacity - 0.2) * (0.5 / 0.65) : 0.4 * (1 - opacity) / 0.15;
+    layer.style.setProperty('--art-gray', Math.min(1, gray).toFixed(3));
   }
 
   // Crossfade to the picture for `date`; `step` (+/- days) sets the drift direction.
@@ -111,7 +113,7 @@ const Art = (() => {
   };
 })();
 
-// Settings page "Background and Images": on/off, strength, and the folder button.
+// Settings page "Background and Images": on/off, picture and card opacity, and the folder button.
 const ArtSettings = (() => {
   const $ = (id) => document.getElementById(id);
   const PAGE = 'background';
@@ -119,8 +121,12 @@ const ArtSettings = (() => {
   function render() {
     const s = Store.settings().art;
     $('art-enabled').checked = s.enabled;
-    $('art-strength').value = s.strength;
-    $('art-strength').disabled = !s.enabled;
+    $('art-opacity').value = s.opacity;
+    $('art-opacity').disabled = !s.enabled;
+    $('art-opacity-value').textContent = `${s.opacity}%`;
+    const cards = Store.settings().cards.opacity;
+    $('card-opacity').value = cards;
+    $('card-opacity-value').textContent = `${cards}%`;
     const n = Art.images.length;
     $('art-count').textContent = n
       ? `${n} picture${n === 1 ? '' : 's'} in the artwork folder. Each day gets one, and every picture is used before any repeats.`
@@ -140,7 +146,14 @@ const ArtSettings = (() => {
   function init() {
     SettingsDialog.addPage({ id: PAGE, label: 'Background and Images', panel: $('settings-background'), onShow: render });
     $('art-enabled').addEventListener('change', (e) => { Store.updateArtSettings({ enabled: e.target.checked }); render(); });
-    $('art-strength').addEventListener('input', (e) => Store.updateArtSettings({ strength: Number(e.target.value) }));
+    const slider = (id, save) => $(id).addEventListener('input', (e) => {
+      const value = Number(e.target.value);
+      save({ opacity: value });
+      $(`${id}-value`).textContent = `${value}%`;
+      SettingsDialog.peek(); // let the calendar show through while adjusting
+    });
+    slider('art-opacity', Store.updateArtSettings);
+    slider('card-opacity', Store.updateCardSettings);
     $('art-open-folder').addEventListener('click', () => Art.openFolder());
     $('art-refresh').addEventListener('click', () => Art.refresh());
     Art.onChange(() => { if (SettingsDialog.isShowing(PAGE)) render(); });

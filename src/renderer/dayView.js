@@ -107,8 +107,31 @@ const DayView = (() => {
     el.style.setProperty('--card-accent', DayTheme.resolve(date));
   }
 
+  // See-through cards would show the cards behind them, so each card is cut off
+  // where the next one nearer the focus begins. (Only used below 100% opacity.)
+  function clipFor(offset, s, g) {
+    const room = -80; // px outside the card, for its shadow
+    let left = room;
+    let right = room;
+    if (offset !== 0) {
+      const near = slotFor(offset - Math.sign(offset), g);
+      const half = g.cardW / 2;
+      const overlap = half * near.scale + half * s.scale - Math.abs(s.x - near.x);
+      const cut = Math.max(room, overlap / s.scale);
+      if (offset > 0) left = cut; else right = cut;
+    }
+    return `inset(${room}px ${right.toFixed(1)}px ${room}px ${left.toFixed(1)}px)`;
+  }
+
+  function applyCardOpacity() {
+    const { opacity } = Store.settings().cards;
+    carousel.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
+    carousel.classList.toggle('see-through', opacity < 100);
+  }
+
   function placeCard(el, offset, g) {
     const s = slotFor(offset, g);
+    el.style.setProperty('--clip', clipFor(offset, s, g));
     el.style.width = `${g.cardW}px`;
     el.style.height = `${g.cardH}px`;
     el.style.fontSize = `${g.cardW / 15}px`;
@@ -207,6 +230,8 @@ const DayView = (() => {
 
     Store.onChange(() => render());
     GCal.onChange(() => render());
+    Store.onSettingsChange(applyCardOpacity);
+    applyCardOpacity();
     render({ animate: false });
   }
 

@@ -135,8 +135,9 @@ const GooglePush = (() => {
     const cutoff = Dates.iso(Dates.addDays(new Date(), -HISTORY_DAYS));
     const want = new Map();
     // To-dos made from Google events aren't sent back: Google already has the original.
+    // Sample to-dos (tools/sample-tasks.js) stay on this PC.
     for (const t of Store.allTasks()) {
-      if (t.origin) continue;
+      if (t.origin || t.id.startsWith('sample-')) continue;
       const key = `t:${t.id}`;
       if (t.date >= cutoff || sent[key]) want.set(key, taskEvent(t));
     }

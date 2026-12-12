@@ -225,11 +225,15 @@
           <section id="settings-background" class="settings-page hidden" aria-labelledby="settings-background-title">
             <h3 id="settings-background-title">Background and Images</h3>
             <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
-            <label class="art-strength-row">
-              <span>Subtle</span>
-              <input type="range" id="art-strength" min="0" max="100" step="1" aria-label="How visible the artwork is">
-              <span>Strong</span>
-            </label>
+            <div class="slider-grid">
+              <label for="art-opacity">Image opacity</label>
+              <input type="range" id="art-opacity" min="0" max="100" step="1">
+              <output id="art-opacity-value" for="art-opacity"></output>
+              <label for="card-opacity">Card opacity</label>
+              <input type="range" id="card-opacity" min="10" max="100" step="1">
+              <output id="card-opacity-value" for="card-opacity"></output>
+            </div>
+            <p class="g-hint">Lower the card opacity to see the picture through the day cards. Text stays solid.</p>
             <p id="art-count" class="g-text"></p>
             <div id="art-thumbs" class="art-thumbs"></div>
             <div class="g-actions">

@@ -16,7 +16,7 @@
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "strength": 0-100 }, "googlePush": { "enabled": bool } },
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100 }, "googlePush": { "enabled": bool } },
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -47,13 +47,16 @@ const Store = (() => {
   const SHADE_STEP = 11;
   const DEFAULT_SECTIONS = [['Work', 135], ['School', 160], ['Casual', 186], ['Other', 212]];
   const ANNIVERSARY_GOLD = '#f6b343';
-  const DEFAULT_SETTINGS = { art: { enabled: true, strength: 50 }, googlePush: { enabled: true } };
+  const percent = (v, min, fallback) => (Number.isFinite(v) ? Math.min(100, Math.max(min, Math.round(v))) : fallback);
   function cleanSettings(s) {
     const art = (s && s.art) || {};
     const gp = (s && s.googlePush) || {};
-    const strength = Number(art.strength);
+    const cards = (s && s.cards) || {};
+    // Older files have "strength" (0-100), which meant 20-85% opacity.
+    const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
-      art: { enabled: art.enabled !== false, strength: Number.isFinite(strength) ? Math.min(100, Math.max(0, Math.round(strength))) : DEFAULT_SETTINGS.art.strength },
+      art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
+      cards: { opacity: percent(cards.opacity, 10, 100) },
       googlePush: { enabled: gp.enabled !== false },
     };
   }
@@ -506,6 +509,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateCardSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, cards: { ...data.settings.cards, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateGooglePushSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, googlePush: { ...data.settings.googlePush, ...patch } });
     persist();
@@ -555,7 +563,7 @@ const Store = (() => {
     tasksFor, task, addTask, updateTask, deleteTask, topImportance,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

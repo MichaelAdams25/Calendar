@@ -116,8 +116,9 @@ main { flex: 1; min-height: 0; display: flex; }
 /* Settings page: Background and Images */
 .art-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin-top: 6px; }
 .art-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
-.art-strength-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
-.art-strength-row input { flex: 1; accent-color: var(--accent); }
+.slider-grid { display: grid; grid-template-columns: auto 1fr 3em; align-items: center; gap: 10px 14px; font-size: 14px; }
+.slider-grid input { accent-color: var(--accent); min-width: 0; }
+.slider-grid output { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .art-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .art-thumbs:empty { display: none; }
 .art-thumb { aspect-ratio: 16 / 9; border-radius: 6px; background: center / cover no-repeat var(--cell); border: 1px solid var(--border); }
@@ -151,13 +152,34 @@ main { flex: 1; min-height: 0; display: flex; }
   will-change: transform, opacity, filter;
 }
 
+/* See-through cards (Settings > Background and Images > Card opacity). */
+.see-through .day-card {
+  --card-mix: calc(var(--card-opacity) * 100%);
+  --muted: color-mix(in srgb, #8a8f9c var(--card-mix), #dfe3ea); /* lighter as the card fades */
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--card-bg-top) var(--card-mix), transparent),
+    color-mix(in srgb, var(--card-bg-bottom) var(--card-mix), transparent));
+  clip-path: var(--clip);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  transition:
+    transform var(--card-anim),
+    opacity var(--card-anim),
+    filter var(--card-anim),
+    clip-path var(--card-anim),
+    box-shadow var(--card-anim),
+    border-color var(--card-anim);
+}
+
+/* Otherwise too dark to read over a picture. */
+.see-through .card-empty { color: var(--muted); }
+
 /* Grey haze laid over the card, stronger with distance. */
 .day-card::after {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--fog-color);
-  opacity: calc(var(--fog) * 0.32);
+  opacity: calc(var(--fog) * 0.32 * var(--card-opacity, 1));
   pointer-events: none;
   transition: opacity var(--card-anim);
 }
@@ -928,6 +950,11 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 
 /* ---- Settings window ---- */
 .modal-card.settings-card { width: min(800px, calc(100vw - 40px)); height: min(580px, calc(100vh - 60px)); display: flex; flex-direction: column; overflow: hidden; }
+/* While a slider moves, the window fades so the calendar shows. */
+#settings-dialog { transition: background 200ms; }
+#settings-dialog .settings-card { transition: opacity 200ms; }
+#settings-dialog.peek { background: transparent; }
+#settings-dialog.peek .settings-card { opacity: 0.3; }
 .settings-layout { display: flex; gap: 22px; flex: 1; min-height: 0; margin-top: 14px; }
 .settings-nav { flex: none; width: 190px; display: flex; flex-direction: column; gap: 4px; padding-right: 14px; border-right: 1px solid var(--border); overflow-y: auto; }
 .settings-nav-btn { background: none; border: 0; border-radius: 8px; padding: 9px 12px; color: #c9ccd4; font-size: 14px; text-align: left; cursor: pointer; }
