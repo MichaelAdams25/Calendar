@@ -1296,6 +1296,12 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .helper-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 4px; font-size: calc(13px * var(--text-scale)); color: #b9bfcb; }
 .helper-bar span { flex: 1; min-width: 160px; }
 .helper-bar .problem { color: #ffb36b; }
+.helper-list { display: flex; flex-direction: column; gap: 8px; }
+.helper-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--border); border-left: 4px solid #5e6370; border-radius: 8px; background: var(--bg); }
+.helper-row.found { border-left-color: #4cc38a; }
+.helper-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: calc(13px * var(--text-scale)); color: #b9bfcb; line-height: 1.4; }
+.helper-main b { font-size: calc(15px * var(--text-scale)); font-weight: 500; color: var(--text); }
+.helper-buttons { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .email-scope { display: flex; flex-direction: column; gap: 8px; }
 .email-scope > .text-input { margin-left: 34px; max-width: 340px; padding-block: 7px; }
 .email-rules { margin: 0; padding-left: 20px; color: #c9ccd4; font-size: calc(13px * var(--text-scale)); line-height: 1.5; }

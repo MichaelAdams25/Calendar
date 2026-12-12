@@ -20,7 +20,7 @@ const { app, ipcMain } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { findClaude, inspect: inspectClaude, cleanEnv } = require('./claudeCode');
+const programs = require('./helperPrograms');
 
 const PREFIX = 'mcp__claude_ai_Gmail__'; // the Gmail connector's tools in Claude Code
 const SEARCH_TOOL = `${PREFIX}search_threads`;
@@ -127,7 +127,7 @@ function claudeArgs() {
   ];
 }
 
-function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.getPath('userData'), find = findClaude, inspect = inspectClaude, timeoutMs = TIMEOUT_MS }) {
+function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.getPath('userData'), find = () => programs.find('claude'), inspect = (c) => programs.inspect('claude', c), timeoutMs = TIMEOUT_MS }) {
   const file = () => path.join(dataDir(), 'email-helper.json');
   let state = { ...DEFAULTS, lastRun: null, lastAuto: null, lastError: null, lastFound: null };
   let child = null;
@@ -180,7 +180,7 @@ function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.ge
     const guard = makeGuard(query);
     const cwd = path.join(dataDir(), 'email-helper-run'); // kept empty, so no project settings or notes are picked up
     fs.mkdirSync(cwd, { recursive: true });
-    const env = cleanEnv(); // the user's own Claude sign-in, not a paid key that happens to be set
+    const env = programs.cleanEnv(); // the user's own Claude sign-in, not a paid key that happens to be set
 
     return new Promise((resolve, reject) => {
       let finished = false;
@@ -261,7 +261,7 @@ function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.ge
   async function check(sections, auto = false) {
     if (running || !state.enabled) return status();
     const command = find();
-    if (!command) { save({ lastError: 'Claude Code isn\'t installed on this PC.', ...(auto ? { lastAuto: isoDay(new Date()) } : {}) }); return status(); }
+    if (!command) { save({ lastError: 'Claude Code wasn\'t found on this PC.', ...(auto ? { lastAuto: isoDay(new Date()) } : {}) }); return status(); }
     running = true;
     save(auto ? { lastAuto: isoDay(new Date()) } : {});
     const names = (Array.isArray(sections) ? sections : []).slice(0, 30).map((s) => oneLine(s, 40)).filter(Boolean);

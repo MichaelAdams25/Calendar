@@ -386,7 +386,11 @@
             <label class="sort-choice"><input type="radio" name="start-view" value="year"><span><b>Year</b></span></label>
           </section>
           <section id="settings-email" class="settings-page hidden" aria-labelledby="settings-email-title">
-            <h3 id="settings-email-title">Email helper</h3>
+            <h3 id="settings-email-title">AI helpers</h3>
+            <span class="field-label">Helpers on this PC</span>
+            <div id="helper-list" class="helper-list"></div>
+            <p id="helper-problem" class="g-error hidden" role="alert"></p>
+            <span class="field-label">Suggestions from email</span>
             <p class="g-text">Claude looks for plans and requests in your Gmail and suggests to-dos under Suggested Tasks. It needs Claude Code on this PC, signed in to your Claude account, with Gmail connected to that account.</p>
             <p id="email-installed" class="date-summary"></p>
             <label class="art-toggle"><input type="checkbox" id="email-enabled"> Let Claude look for plans in my email</label>

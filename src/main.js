@@ -11,6 +11,7 @@ const { registerDataIpc, dataFile } = require('./dataStore');
 const { registerGoogle } = require('./google');
 const { registerNotifications, createTray, ensureStartMenuShortcut, appIcon } = require('./notify');
 const { registerSuggestions } = require('./suggestions');
+const { registerAiHelpers } = require('./aiHelpers');
 const { registerEmailHelper } = require('./emailHelper');
 const { registerArtScheme, registerArt } = require('./art');
 
@@ -127,7 +128,8 @@ app.whenReady().then(() => {
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });
   const suggestions = registerSuggestions({ getWindow: () => mainWindow });
-  registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir });
+  const aiHelpers = registerAiHelpers({ getWindow: () => mainWindow });
+  registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir, find: () => aiHelpers.find('claude') });
   console.log(`[data] ${dataFile()}`);
 
   createWindow();

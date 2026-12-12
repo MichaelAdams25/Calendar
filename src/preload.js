@@ -27,6 +27,13 @@ contextBridge.exposeInMainWorld('calendarApi', {
     onChanged: (callback) => ipcRenderer.on('suggestions:changed', (_e, payload) => callback(payload)),
   },
 
+  // AI helper programs on this PC
+  helpers: {
+    list: () => ipcRenderer.invoke('helpers:list'),
+    locate: (kind) => ipcRenderer.invoke('helpers:locate', kind),
+    automatic: (kind) => ipcRenderer.invoke('helpers:automatic', kind),
+  },
+
   // Looks for plans in the user's email (off until they switch it on)
   emailHelper: {
     status: () => ipcRenderer.invoke('emailHelper:status'),

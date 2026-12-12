@@ -1,10 +1,11 @@
-// Email helper on the page: the Settings page, the "Check for plans" button in
+// AI helpers on the page: which ones are on this PC, and the email helper: its settings, the "Check for plans" button in
 // Suggested Tasks, and the weekday-morning timer. The work, and the rules that
 // keep it read-only, are in src/emailHelper.js.
 
 const EmailHelper = (() => {
   const $ = (id) => document.getElementById(id);
   const api = window.calendarApi && window.calendarApi.emailHelper;
+  const programs = window.calendarApi && window.calendarApi.helpers;
   const PAGE = 'email';
   const TICK_MS = 60 * 1000;
 
@@ -31,6 +32,60 @@ const EmailHelper = (() => {
     if (!status.lastRun) return 'Not checked yet.';
     const when = Dates.sameDay(new Date(status.lastRun), new Date()) ? `today at ${timeFmt.format(status.lastRun)}` : whenFmt.format(status.lastRun);
     return `Last checked ${when}: ${status.lastFound ? `${status.lastFound} new` : 'nothing new'}`;
+  }
+
+  // ---- Helpers on this PC ----
+
+  let helpers = null;
+
+  function helperState(h) {
+    if (!h.found) return `${h.program} wasn't found.`;
+    const where = { chosen: 'the file you chose', installed: 'installed separately', desktop: `part of the ${h.label} desktop app` }[h.source];
+    const sign = { true: 'signed in', false: 'not signed in for use outside its own app', null: 'sign-in unknown' }[h.signedIn];
+    return `Found ${h.program}${h.version ? ` ${h.version}` : ''} (${where}), ${sign}.`;
+  }
+
+  function renderHelpers() {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const button = (text, onClick) => { const b = el('button', 'g-btn small', text); b.type = 'button'; b.addEventListener('click', onClick); return b; };
+    const row = (name, lines, buttons, on) => {
+      const r = el('div', `helper-row${on ? ' found' : ''}`);
+      const main = el('div', 'helper-main');
+      main.append(el('b', null, name), ...lines.map((t) => el('span', null, t)));
+      const side = el('div', 'helper-buttons');
+      side.append(...buttons);
+      r.append(main, side);
+      return r;
+    };
+    const rows = (helpers || []).map((h) => row(h.label, [
+      helperState(h),
+      h.missing ? 'The file you chose is no longer there.' : '',
+      h.emailReady ? 'Can look for plans in your email, read-only.'
+        : 'Not used for email yet: Calendar can\'t limit it to only reading Gmail the way it can with Claude.',
+    ].filter(Boolean), [
+      button(h.found ? 'Choose another…' : 'Find it myself…', () => change(programs.locate(h.id))),
+      ...(h.source === 'chosen' || h.missing ? [button('Find automatically', () => change(programs.automatic(h.id)))] : []),
+    ], h.found));
+    if (!helpers) rows.push(el('p', 'g-hint', 'Looking for helpers…'));
+    rows.push(row('Another helper', ['Any assistant or script that can write a file can suggest tasks, through the suggestions folder. The README there explains how.'],
+      [button('Open folder', () => window.calendarApi.suggestions.openFolder())], true));
+    $('helper-list').replaceChildren(...rows);
+  }
+
+  async function change(request) {
+    const { problem, helpers: next } = await request;
+    helpers = next;
+    $('helper-problem').textContent = problem || '';
+    $('helper-problem').classList.toggle('hidden', !problem);
+    renderHelpers();
+    take(await api.look());
+  }
+
+  async function refreshHelpers() {
+    $('helper-problem').classList.add('hidden');
+    renderHelpers();
+    helpers = await programs.list();
+    renderHelpers();
   }
 
   // What was found on this PC.
@@ -95,10 +150,10 @@ const EmailHelper = (() => {
   }
 
   async function init() {
-    SettingsDialog.addPage({ id: PAGE, label: 'Email helper', panel: $('settings-email'), onShow: async () => {
+    SettingsDialog.addPage({ id: PAGE, label: 'AI helpers', panel: $('settings-email'), onShow: async () => {
       if (!api) return;
       take(await api.status());
-      take(await api.look());
+      await Promise.all([api.look().then(take), refreshHelpers()]);
     } });
     if (!api) return;
     $('email-enabled').addEventListener('change', (e) => update({ enabled: e.target.checked }));
