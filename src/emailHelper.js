@@ -19,8 +19,8 @@
 const { app, ipcMain } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
+const { findClaude, inspect: inspectClaude, cleanEnv } = require('./claudeCode');
 
 const PREFIX = 'mcp__claude_ai_Gmail__'; // the Gmail connector's tools in Claude Code
 const SEARCH_TOOL = `${PREFIX}search_threads`;
@@ -37,7 +37,7 @@ const MAX_NEW = 10;
 const MAX_KEPT = 50;
 const KEEP_DAYS = 14; // suggestions not decided on stay this long
 
-const DEFAULTS = { enabled: false, scope: 'label', label: 'Plans and Scheduling', days: 4, schedule: true, time: '08:00' };
+const DEFAULTS = { enabled: false, scope: 'label', label: 'Plans and Scheduling', includeRead: false, days: 4, schedule: true, time: '08:00' };
 
 const SCHEMA = {
   type: 'object',
@@ -65,11 +65,11 @@ const oneLine = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // The one Gmail search a run may make.
-function gmailQuery({ scope, label, days }) {
+function gmailQuery({ scope, label, includeRead, days }) {
   const where = scope === 'inbox'
     ? 'in:inbox -category:promotions -category:social'
     : `label:${oneLine(label, 100).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')}`;
-  return `${where} newer_than:${days}d`;
+  return `${where}${includeRead ? '' : ' is:unread'} newer_than:${days}d`;
 }
 
 function buildPrompt(settings, sections, now = new Date()) {
@@ -112,14 +112,6 @@ function makeGuard(query) {
   };
 }
 
-// Only .exe files: a .cmd would have to go through the Windows shell.
-function findClaude() {
-  const places = [path.join(os.homedir(), '.local', 'bin', 'claude.exe'),
-    ...String(process.env.PATH || '').split(path.delimiter).filter((p) => path.isAbsolute(p)).map((p) => path.join(p, 'claude.exe'))];
-  const file = places.find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } });
-  return file ? { file, args: [] } : null;
-}
-
 function claudeArgs() {
   return [
     '-p',
@@ -135,16 +127,18 @@ function claudeArgs() {
   ];
 }
 
-function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.getPath('userData'), find = findClaude, timeoutMs = TIMEOUT_MS }) {
+function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.getPath('userData'), find = findClaude, inspect = inspectClaude, timeoutMs = TIMEOUT_MS }) {
   const file = () => path.join(dataDir(), 'email-helper.json');
   let state = { ...DEFAULTS, lastRun: null, lastAuto: null, lastError: null, lastFound: null };
   let child = null;
   let running = false;
+  let details = { file: null, version: null, signedIn: null }; // about the Claude Code that was found
 
   const clean = (s) => ({
     enabled: s.enabled === true,
     scope: s.scope === 'inbox' ? 'inbox' : 'label',
     label: oneLine(s.label, 100) || DEFAULTS.label,
+    includeRead: s.includeRead === true,
     days: Number.isInteger(s.days) && s.days >= 1 && s.days <= 14 ? s.days : DEFAULTS.days,
     schedule: s.schedule !== false,
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time) ? s.time : DEFAULTS.time,
@@ -163,7 +157,17 @@ function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.ge
     } catch (err) { console.error('[email helper] could not save settings:', err.message); }
     tell();
   }
-  const status = () => ({ ...state, running, installed: !!find() });
+  function status() {
+    const found = find();
+    const known = found && found.file === details.file ? details : {};
+    return { ...state, running, installed: !!found, source: found ? found.source : null, version: known.version || null, signedIn: known.signedIn ?? null };
+  }
+  // Asks Claude Code for its version and sign-in state (no email involved).
+  async function look() {
+    const found = find();
+    if (found) details = { file: found.file, ...await inspect(found) };
+    return status();
+  }
   function tell() {
     const win = getWindow();
     if (win && !win.isDestroyed()) win.webContents.send('emailHelper:update', status());
@@ -176,9 +180,7 @@ function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.ge
     const guard = makeGuard(query);
     const cwd = path.join(dataDir(), 'email-helper-run'); // kept empty, so no project settings or notes are picked up
     fs.mkdirSync(cwd, { recursive: true });
-    const env = { ...process.env };
-    delete env.ANTHROPIC_API_KEY; // use the user's Claude plan, not a paid key that happens to be set
-    delete env.ANTHROPIC_AUTH_TOKEN;
+    const env = cleanEnv(); // the user's own Claude sign-in, not a paid key that happens to be set
 
     return new Promise((resolve, reject) => {
       let finished = false;
@@ -286,6 +288,7 @@ function registerEmailHelper({ getWindow, suggestionsDir, dataDir = () => app.ge
   }
 
   ipcMain.handle('emailHelper:status', () => status());
+  ipcMain.handle('emailHelper:look', () => look());
   ipcMain.handle('emailHelper:update', (_e, patch) => {
     const allowed = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => k in DEFAULTS));
     save(allowed);

@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('calendarApi', {
   // Looks for plans in the user's email (off until they switch it on)
   emailHelper: {
     status: () => ipcRenderer.invoke('emailHelper:status'),
+    look: () => ipcRenderer.invoke('emailHelper:look'),
     update: (patch) => ipcRenderer.invoke('emailHelper:update', patch),
     check: (sections) => ipcRenderer.invoke('emailHelper:check', sections),
     tick: (sections) => ipcRenderer.invoke('emailHelper:tick', sections),

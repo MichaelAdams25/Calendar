@@ -33,6 +33,15 @@ const EmailHelper = (() => {
     return `Last checked ${when}: ${status.lastFound ? `${status.lastFound} new` : 'nothing new'}`;
   }
 
+  // What was found on this PC.
+  function claudeText() {
+    if (!status.installed) return 'Claude Code wasn\'t found on this PC. It\'s needed before this can be switched on.';
+    const name = `Found Claude Code${status.version ? ` ${status.version}` : ''}${status.source === 'desktop' ? ' (part of the Claude desktop app)' : ''}`;
+    if (status.signedIn === false) return `${name}. It isn't signed in for use outside the Claude app yet, so checks won't work until you sign in.`;
+    if (status.signedIn) return `${name}, signed in. The first check shows whether Gmail is connected to your Claude account.`;
+    return `${name}. Looking up whether it's signed in…`;
+  }
+
   async function check() {
     if (!api || !status || status.running) return;
     take({ ...status, running: true });
@@ -71,15 +80,14 @@ const EmailHelper = (() => {
 
   function render() {
     if (!status || !SettingsDialog.isShowing(PAGE)) return;
-    $('email-installed').textContent = status.installed
-      ? 'Claude Code is installed. The first check shows whether Gmail is connected to your Claude account.'
-      : 'Claude Code isn\'t installed on this PC yet. It\'s needed before this can be switched on.';
-    $('email-installed').classList.toggle('past', !status.installed);
+    $('email-installed').textContent = claudeText();
+    $('email-installed').classList.toggle('past', !status.installed || status.signedIn === false);
     const on = $('email-enabled');
     on.checked = status.enabled;
     on.disabled = !status.installed && !status.enabled;
     for (const r of document.querySelectorAll('input[name="email-scope"]')) r.checked = r.value === status.scope;
     if (document.activeElement !== $('email-label')) $('email-label').value = status.label;
+    $('email-read').checked = status.includeRead;
     $('email-schedule').checked = status.schedule;
     if (document.activeElement !== $('email-time')) $('email-time').value = status.time;
     $('email-check').disabled = !status.enabled || status.running;
@@ -87,7 +95,11 @@ const EmailHelper = (() => {
   }
 
   async function init() {
-    SettingsDialog.addPage({ id: PAGE, label: 'Email helper', panel: $('settings-email'), onShow: async () => { if (api) take(await api.status()); } });
+    SettingsDialog.addPage({ id: PAGE, label: 'Email helper', panel: $('settings-email'), onShow: async () => {
+      if (!api) return;
+      take(await api.status());
+      take(await api.look());
+    } });
     if (!api) return;
     $('email-enabled').addEventListener('change', (e) => update({ enabled: e.target.checked }));
     for (const r of document.querySelectorAll('input[name="email-scope"]')) {
@@ -99,6 +111,7 @@ const EmailHelper = (() => {
       });
     }
     $('email-label').addEventListener('change', (e) => update({ label: e.target.value }));
+    $('email-read').addEventListener('change', (e) => update({ includeRead: e.target.checked }));
     $('email-schedule').addEventListener('change', (e) => update({ schedule: e.target.checked }));
     $('email-time').addEventListener('change', (e) => { if (e.target.value) update({ time: e.target.value }); });
     $('email-check').addEventListener('click', check);

@@ -9,6 +9,7 @@ for Claude. No real email has been read. Facts about Claude and Google were chec
 - **Email:** Gmail.
 - **Where it looks:** only the label **Plans and Scheduling**. The whole inbox can be chosen
   later in Settings; the app asks for confirmation first.
+- **Already viewed emails:** left out unless you allow them in Settings.
 - **When:** every weekday morning (8:00, adjustable), and with the **Check for plans** button.
 - **Limits:** search and read only, and nothing goes on the to-do list without your approval.
 
@@ -61,7 +62,10 @@ emails the helper may see.
 
 1. In Gmail, create the label **Plans and Scheduling** and give it to a few emails. A Gmail
    filter can add it automatically.
-2. Install Claude Code and sign in with your Claude account.
+2. Sign Claude Code in with your Claude account. Calendar uses the copy that comes with the
+   Claude desktop app (found on this PC, not yet signed in for use outside that app), or a
+   separately installed one if there is one. Settings > Email helper shows which, and whether
+   it is signed in.
 3. Connect Gmail to your Claude account, and set every Gmail tool except searching and
    reading to **Blocked** there too.
 4. **Confirm with harmless test emails before trusting it:**
