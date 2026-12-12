@@ -27,6 +27,15 @@ contextBridge.exposeInMainWorld('calendarApi', {
     onChanged: (callback) => ipcRenderer.on('suggestions:changed', (_e, payload) => callback(payload)),
   },
 
+  // Looks for plans in the user's email (off until they switch it on)
+  emailHelper: {
+    status: () => ipcRenderer.invoke('emailHelper:status'),
+    update: (patch) => ipcRenderer.invoke('emailHelper:update', patch),
+    check: (sections) => ipcRenderer.invoke('emailHelper:check', sections),
+    tick: (sections) => ipcRenderer.invoke('emailHelper:tick', sections),
+    onUpdate: (callback) => ipcRenderer.on('emailHelper:update', (_e, payload) => callback(payload)),
+  },
+
   // Google Calendar (read-only)
   google: {
     status: () => ipcRenderer.invoke('google:status'),

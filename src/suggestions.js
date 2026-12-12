@@ -105,6 +105,8 @@ function registerSuggestions({ getWindow, dir = defaultDir() }) {
   } catch (err) {
     console.error('[suggestions] could not watch the folder:', err.message);
   }
+
+  return { dir };
 }
 
 module.exports = { registerSuggestions };

@@ -121,6 +121,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   OpacityBar.init();
   Todos.initSettings();
   TextSettings.init();
+  EmailHelper.init();
   GooglePush.init();
   if (Store.settings().layout.start !== 'day') showView(Store.settings().layout.start);
 

@@ -11,6 +11,7 @@ const { registerDataIpc, dataFile } = require('./dataStore');
 const { registerGoogle } = require('./google');
 const { registerNotifications, createTray, ensureStartMenuShortcut, appIcon } = require('./notify');
 const { registerSuggestions } = require('./suggestions');
+const { registerEmailHelper } = require('./emailHelper');
 const { registerArtScheme, registerArt } = require('./art');
 
 registerArtScheme(); // must happen before the app is ready
@@ -125,7 +126,8 @@ app.whenReady().then(() => {
   registerGoogle({ getWindow: () => mainWindow });
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });
-  registerSuggestions({ getWindow: () => mainWindow });
+  const suggestions = registerSuggestions({ getWindow: () => mainWindow });
+  registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir });
   console.log(`[data] ${dataFile()}`);
 
   createWindow();

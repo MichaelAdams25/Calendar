@@ -187,7 +187,7 @@ const SuggestDialog = (() => {
     const box = make('div', 'suggest-intro');
     box.append(make('p', 'g-text', helper.items.length
       ? 'You\'ve been through all of your helper\'s suggestions.'
-      : 'No helper is connected yet. An AI assistant or a script can suggest to-dos here, for example from your email, by writing them to the suggestions folder. You decide which ones to add.'));
+      : 'No suggestions yet. Claude can look for plans in your email, or another assistant or script can leave suggestions in the suggestions folder. You decide which ones to add.'));
     if (api) box.append(button('g-btn', 'Open suggestions folder', () => api.openFolder()));
     return box;
   }
@@ -208,7 +208,8 @@ const SuggestDialog = (() => {
       : all.filter((s) => s.category === category);
     const rows = shown.map(card);
     if (!words.length && category === HELPER) {
-      if (!rows.length) rows.push(helperIntro());
+      if (api) rows.unshift(EmailHelper.bar());
+      if (!shown.length) rows.push(helperIntro());
       if (helper.problems.length) rows.push(make('p', 'g-error', `Couldn't read: ${helper.problems.join(', ')}. See the README in the suggestions folder for the format.`));
     } else if (!rows.length) {
       rows.push(make('p', 'g-text', 'Nothing found. Try another word, or use Create Task.'));
@@ -247,6 +248,8 @@ const SuggestDialog = (() => {
     $('suggest-today').addEventListener('click', () => { day = Dates.startOfDay(new Date()); render(); });
     $('suggest-tomorrow').addEventListener('click', () => { day = Dates.addDays(Dates.startOfDay(new Date()), 1); render(); });
     dateInput.addEventListener('change', () => { if (dateInput.value) day = Recurrence.parse(dateInput.value); render(); });
+
+    EmailHelper.onChange(() => { if (isOpen() && category === HELPER) render(); });
 
     if (!api) return;
     const take = (payload) => { helper = cleanHelper(payload || {}); render(); };

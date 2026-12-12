@@ -385,6 +385,35 @@
             <label class="sort-choice"><input type="radio" name="start-view" value="month"><span><b>Month</b></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="year"><span><b>Year</b></span></label>
           </section>
+          <section id="settings-email" class="settings-page hidden" aria-labelledby="settings-email-title">
+            <h3 id="settings-email-title">Email helper</h3>
+            <p class="g-text">Claude looks for plans and requests in your Gmail and suggests to-dos under Suggested Tasks. It needs Claude Code on this PC, signed in to your Claude account, with Gmail connected to that account.</p>
+            <p id="email-installed" class="date-summary"></p>
+            <label class="art-toggle"><input type="checkbox" id="email-enabled"> Let Claude look for plans in my email</label>
+            <span class="field-label" id="email-scope-label">Where to look</span>
+            <div class="email-scope" role="radiogroup" aria-labelledby="email-scope-label">
+              <label class="sort-choice"><input type="radio" name="email-scope" value="label"><span><b>Only one label</b><small>Emails you've given this label in Gmail:</small></span></label>
+              <input id="email-label" class="text-input" maxlength="100" aria-label="Gmail label">
+              <label class="sort-choice"><input type="radio" name="email-scope" value="inbox"><span><b>My whole inbox</b><small>Except promotions and social updates.</small></span></label>
+            </div>
+            <span class="field-label">When</span>
+            <div class="inline-row">
+              <label class="art-toggle"><input type="checkbox" id="email-schedule"> Every weekday morning at</label>
+              <input type="time" id="email-time" class="text-input time-input" aria-label="Time of the morning check">
+            </div>
+            <p class="g-hint">If the PC is off at that time, it checks later that day. Calendar must be running; the tray is fine.</p>
+            <div class="settings-row">
+              <button id="email-check" class="g-btn">Check for plans now</button>
+              <span id="email-status" class="g-hint" aria-live="polite"></span>
+            </div>
+            <span class="field-label">What it can't do</span>
+            <ul class="email-rules">
+              <li>It can only search and read. It can't send, reply, delete, label or change anything, and it has no access to your files or the web.</li>
+              <li>Calendar watches each step. If Claude tries anything else, or opens mail outside the search above, the check stops and its result is thrown away.</li>
+              <li>Nothing goes on your list until you click Add.</li>
+              <li>The emails it opens are processed by Claude under your own Claude account.</li>
+            </ul>
+          </section>
           <section id="settings-text" class="settings-page hidden" aria-labelledby="settings-text-title">
             <h3 id="settings-text-title">Text</h3>
             <span class="field-label">Text size</span>
@@ -443,6 +472,7 @@
   <script src="textSettings.js"></script>
   <script src="bannerColors.js"></script>
   <script src="taskTemplates.js"></script>
+  <script src="emailHelper.js"></script>
   <script src="suggestDialog.js"></script>
   <script src="onePage.js"></script>
   <script src="renderer.js"></script>
