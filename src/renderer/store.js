@@ -9,14 +9,18 @@
 //   "tasks":    [{ "id", "date": "YYYY-MM-DD", "sectionId", "text", "notes",
 //                  "importance", "time": "HH:MM" | "", "duration": minutes (0 = not set),
 //                  "reminders": [minutesBefore],
+//                  "subtasks": [{ "id", "text", "done" }], "focus": bool (see focusMode.js),
 //                  "done", "created", "updated" }],
 //   "series":   [{ "id", "start": "YYYY-MM-DD", "rule", "end",      // see recurrence.js
 //                  "sectionId", "text", "notes", "importance", "time", "duration", "reminders",
-//                  "exceptions": { "YYYY-MM-DD": { done?, deleted?, text?, notes?, importance?, duration?, updated? } },
+//                  "subtasks": [{ "id", "text" }], "focus",
+//                  "exceptions": { "YYYY-MM-DD": { done?, deleted?, text?, notes?, importance?, duration?, focus?, subtasks?, subDone?: [ids], updated? } },
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
+//   "focusLog": { "<task id>|<date>|<time>": { started, nudged, checked, until } },  // times in ms
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100, "sort": "section"|"time" }, "googlePush": { "enabled": bool } },
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100, "sort": "section"|"time" },
+//                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool } },
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -39,6 +43,16 @@ const Store = (() => {
   const cleanReminders = (v) => (Array.isArray(v)
     ? [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= MAX_REMINDER_MINUTES))].sort((a, b) => a - b).slice(0, 8)
     : []);
+  const MAX_SUBTASKS = 50;
+  function cleanSubtasks(v) {
+    const ids = new Set();
+    return (Array.isArray(v) ? v : [])
+      .map((s) => ({ id: s && typeof s.id === 'string' && s.id ? s.id : uid(), text: cleanText(s && s.text).slice(0, 200), done: !!(s && s.done) }))
+      .filter((s) => s.text && !ids.has(s.id) && ids.add(s.id))
+      .slice(0, MAX_SUBTASKS);
+  }
+  // A series stores the texts only; what's done is kept per day.
+  const plainSubtasks = (v) => cleanSubtasks(v).map(({ id, text }) => ({ id, text }));
   const isIsoDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
   // Section colours stay between light green and light blue.
@@ -48,9 +62,11 @@ const Store = (() => {
   const DEFAULT_SECTIONS = [['Work', 135], ['School', 160], ['Casual', 186], ['Other', 212]];
   const ANNIVERSARY_GOLD = '#f6b343';
   const percent = (v, min, fallback) => (Number.isFinite(v) ? Math.min(100, Math.max(min, Math.round(v))) : fallback);
+  const percentUpTo = (v, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.round(v)) : fallback);
   function cleanSettings(s) {
     const art = (s && s.art) || {};
     const gp = (s && s.googlePush) || {};
+    const text = (s && s.text) || {};
     const cards = (s && s.cards) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
@@ -58,6 +74,7 @@ const Store = (() => {
       art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
       cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section' },
       googlePush: { enabled: gp.enabled !== false },
+      text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
     };
   }
   function cleanGsync(g) {
@@ -104,6 +121,7 @@ const Store = (() => {
       tasks: [],
       series: [],
       reminderLog: {},
+      focusLog: {},
       snoozes: [],
       migrations: [],
       hiddenEvents: [],
@@ -142,6 +160,7 @@ const Store = (() => {
         id: t.id, date: t.date, sectionId: t.sectionId, text: t.text,
         notes: cleanNotes(t.notes), importance: cleanImportance(t.importance),
         time: cleanTime(t.time), duration: Durations.clean(t.duration), reminders: cleanReminders(t.reminders), origin: cleanOrigin(t.origin),
+        subtasks: cleanSubtasks(t.subtasks), focus: !!t.focus,
         done: !!t.done, created: t.created || Date.now(), updated: t.updated || t.created || Date.now(),
       }));
 
@@ -151,6 +170,7 @@ const Store = (() => {
         id: s.id, start: s.start, rule: Recurrence.cleanRule(s.rule), end: Recurrence.cleanEnd(s.end),
         sectionId: s.sectionId, text: s.text, notes: cleanNotes(s.notes), importance: cleanImportance(s.importance),
         time: cleanTime(s.time), duration: Durations.clean(s.duration), reminders: cleanReminders(s.reminders),
+        subtasks: plainSubtasks(s.subtasks), focus: !!s.focus,
         exceptions: cleanExceptions(s.exceptions), origin: cleanOrigin(s.origin),
         created: s.created || Date.now(), updated: s.updated || s.created || Date.now(),
       }));
@@ -160,12 +180,19 @@ const Store = (() => {
     const reminderLog = {};
     for (const [k, v] of Object.entries(raw.reminderLog || {})) if (Number(v) > cutoff) reminderLog[k] = Number(v);
 
+    const focusLog = {};
+    for (const [k, v] of Object.entries(raw.focusLog || {})) {
+      if (!v || typeof v !== 'object') continue;
+      const kept = Object.fromEntries(['started', 'nudged', 'checked', 'until'].filter((f) => Number.isFinite(v[f])).map((f) => [f, v[f]]));
+      if (Math.max(0, ...Object.values(kept)) > cutoff) focusLog[k] = kept;
+    }
+
     const snoozes = (Array.isArray(raw.snoozes) ? raw.snoozes : [])
       .filter((s) => s && typeof s.taskId === 'string' && Number.isFinite(s.fireAt))
       .map((s) => ({ id: s.id || uid(), taskId: s.taskId, fireAt: s.fireAt }));
 
     const hiddenEvents = Array.isArray(raw.hiddenEvents) ? [...new Set(raw.hiddenEvents.filter((x) => typeof x === 'string'))] : [];
-    return { ...raw, version: 1, sections, tasks, series, reminderLog, snoozes, migrations, hiddenEvents, settings: cleanSettings(raw.settings), gsync: cleanGsync(raw.gsync) };
+    return { ...raw, version: 1, sections, tasks, series, reminderLog, focusLog, snoozes, migrations, hiddenEvents, settings: cleanSettings(raw.settings), gsync: cleanGsync(raw.gsync) };
   }
 
   function cleanExceptions(ex) {
@@ -180,6 +207,9 @@ const Store = (() => {
       if (typeof e.notes === 'string') c.notes = cleanNotes(e.notes);
       if (IMPORTANCE.includes(e.importance)) c.importance = e.importance;
       if ('duration' in e) c.duration = Durations.clean(e.duration);
+      if ('focus' in e) c.focus = !!e.focus;
+      if (Array.isArray(e.subtasks)) c.subtasks = plainSubtasks(e.subtasks);
+      if (Array.isArray(e.subDone)) c.subDone = e.subDone.filter((x) => typeof x === 'string');
       if (Number.isFinite(e.updated)) c.updated = e.updated;
       if (Object.keys(c).length) out[iso] = c;
     }
@@ -303,6 +333,8 @@ const Store = (() => {
       importance: ex.importance || s.importance,
       time: s.time, duration: 'duration' in ex ? ex.duration : s.duration,
       reminders: s.reminders, origin: s.origin,
+      focus: 'focus' in ex ? ex.focus : s.focus,
+      subtasks: (ex.subtasks || s.subtasks).map((x) => ({ ...x, done: !!ex.subDone && ex.subDone.includes(x.id) })),
       done: !!ex.done, created: s.created, updated: Math.max(s.updated, ex.updated || 0),
     };
   }
@@ -340,7 +372,7 @@ const Store = (() => {
 
   // ---- Changing one-off tasks ----
 
-  function makeTask(iso, sectionId, text, { notes = '', importance = 'none', time = '', duration = 0, reminders = [], origin = null } = {}) {
+  function makeTask(iso, sectionId, text, { notes = '', importance = 'none', time = '', duration = 0, reminders = [], subtasks = [], focus = false, origin = null } = {}) {
     const clean = cleanText(text);
     if (!clean || !section(sectionId) || !isIsoDate(iso)) return null;
     const now = Date.now();
@@ -348,6 +380,7 @@ const Store = (() => {
       id: uid(), date: iso, sectionId, text: clean,
       notes: cleanNotes(notes), importance: cleanImportance(importance),
       time: cleanTime(time), duration: Durations.clean(duration), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
+      subtasks: cleanSubtasks(subtasks), focus: !!focus,
       done: false, created: now, updated: now,
     };
   }
@@ -360,8 +393,9 @@ const Store = (() => {
     return t;
   }
 
-  // patch may contain: text, notes, importance, done, date, sectionId, time, duration, reminders.
-  // For a repeating occurrence, only text/notes/importance/duration/done apply (to that day only).
+  // patch may contain: text, notes, importance, done, date, sectionId, time, duration, reminders,
+  // subtasks (the whole list), focus.
+  // For a repeating occurrence, only text/notes/importance/duration/subtasks/focus/done apply (to that day only).
   function updateTask(id, patch) {
     const parts = splitId(id);
     if (parts) return updateOccurrence(parts[0], parts[1], patch);
@@ -376,6 +410,8 @@ const Store = (() => {
     if ('sectionId' in patch && section(patch.sectionId)) t.sectionId = patch.sectionId;
     if ('time' in patch) { t.time = cleanTime(patch.time); content = true; }
     if ('duration' in patch) t.duration = Durations.clean(patch.duration);
+    if ('subtasks' in patch) t.subtasks = cleanSubtasks(patch.subtasks);
+    if ('focus' in patch && t.focus !== !!patch.focus) { t.focus = !!patch.focus; content = true; }
     if ('reminders' in patch) { t.reminders = cleanReminders(patch.reminders); content = true; }
     if (content) t.updated = Date.now();
     changed();
@@ -391,9 +427,33 @@ const Store = (() => {
     changed();
   }
 
+  // ---- Sub-tasks (for a repeating to-do: that day only) ----
+
+  function addSubtask(taskId, text) {
+    const t = task(taskId);
+    if (t && cleanText(text)) updateTask(taskId, { subtasks: [...t.subtasks, { text }] });
+  }
+  // patch: { text } or { done }; null removes it.
+  function updateSubtask(taskId, subId, patch) {
+    const t = task(taskId);
+    if (!t) return;
+    updateTask(taskId, {
+      subtasks: patch ? t.subtasks.map((s) => (s.id === subId ? { ...s, ...patch } : s)) : t.subtasks.filter((s) => s.id !== subId),
+    });
+  }
+
+  // ---- Focus mode progress (see focusMode.js) ----
+
+  const focusKey = (t) => `${t.id}|${t.date}|${t.time}`; // moving a to-do starts afresh
+  const focusState = (t) => data.focusLog[focusKey(t)] || {};
+  function setFocusState(t, patch, { quiet = false } = {}) {
+    data.focusLog[focusKey(t)] = { ...focusState(t), ...patch };
+    if (quiet) persist(); else changed();
+  }
+
   // ---- Repeating tasks ----
 
-  function addSeries({ start, rule, end, sectionId, text, notes = '', importance = 'none', time = '', duration = 0, reminders = [], origin = null }) {
+  function addSeries({ start, rule, end, sectionId, text, notes = '', importance = 'none', time = '', duration = 0, reminders = [], subtasks = [], focus = false, origin = null }) {
     const r = Recurrence.cleanRule(rule);
     const clean = cleanText(text);
     if (!r || !clean || !section(sectionId) || !isIsoDate(start)) return null;
@@ -402,6 +462,7 @@ const Store = (() => {
       id: uid(), start, rule: r, end: Recurrence.cleanEnd(end),
       sectionId, text: clean, notes: cleanNotes(notes), importance: cleanImportance(importance),
       time: cleanTime(time), duration: Durations.clean(duration), reminders: cleanReminders(reminders), origin: cleanOrigin(origin),
+      subtasks: plainSubtasks(subtasks), focus: !!focus,
       exceptions: {}, created: now, updated: now,
     };
     data.series.push(s);
@@ -420,14 +481,16 @@ const Store = (() => {
     if ('sectionId' in patch && section(patch.sectionId)) s.sectionId = patch.sectionId;
     if ('time' in patch) s.time = cleanTime(patch.time);
     if ('duration' in patch) s.duration = Durations.clean(patch.duration);
+    if ('subtasks' in patch) s.subtasks = plainSubtasks(patch.subtasks);
+    if ('focus' in patch) s.focus = !!patch.focus;
     if ('reminders' in patch) s.reminders = cleanReminders(patch.reminders);
     if ('start' in patch && isIsoDate(patch.start)) s.start = patch.start;
     if ('rule' in patch) { const r = Recurrence.cleanRule(patch.rule); if (r) s.rule = r; }
     if ('end' in patch) s.end = Recurrence.cleanEnd(patch.end);
     // Moved to other days? Ticks and deleted days move along.
     s.exceptions = Recurrence.moveDates(before, s, s.exceptions);
-    // Applying to all occurrences replaces one-day text/notes/importance/duration changes.
-    for (const ex of Object.values(s.exceptions)) { delete ex.text; delete ex.notes; delete ex.importance; delete ex.duration; }
+    // Applying to all occurrences replaces one-day changes (ticks are kept).
+    for (const ex of Object.values(s.exceptions)) { delete ex.text; delete ex.notes; delete ex.importance; delete ex.duration; delete ex.focus; delete ex.subtasks; }
     s.updated = Date.now();
     changed();
   }
@@ -449,6 +512,13 @@ const Store = (() => {
     if ('notes' in patch) { ex.notes = cleanNotes(patch.notes); ex.updated = Date.now(); }
     if ('importance' in patch) ex.importance = cleanImportance(patch.importance);
     if ('duration' in patch) ex.duration = Durations.clean(patch.duration);
+    if ('focus' in patch) ex.focus = !!patch.focus;
+    if ('subtasks' in patch) {
+      const list = cleanSubtasks(patch.subtasks);
+      const plain = plainSubtasks(list);
+      if (JSON.stringify(plain) === JSON.stringify(s.subtasks)) delete ex.subtasks; else ex.subtasks = plain;
+      ex.subDone = list.filter((x) => x.done).map((x) => x.id);
+    }
     changed();
   }
 
@@ -514,6 +584,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateTextSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, text: { ...data.settings.text, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateGooglePushSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, googlePush: { ...data.settings.googlePush, ...patch } });
     persist();
@@ -561,9 +636,10 @@ const Store = (() => {
     get version() { return version; },
     sections, section, sectionColor, autoColor, addSection, renameSection, setSectionColor, cycleSectionShade, moveSection, deleteSection, taskCountInSection,
     tasksFor, task, addTask, updateTask, deleteTask, topImportance,
+    addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

@@ -40,11 +40,21 @@ function ensureStartMenuShortcut() {
   }
 }
 
+// Focus mode: show the window without taking the keyboard away from what the user is typing in.
+function bringUp(win) {
+  if (!win || win.isDestroyed() || win.isFocused()) return;
+  win.showInactive();
+  win.moveTop();
+  win.flashFrame(true);
+  win.once('focus', () => win.flashFrame(false));
+}
+
 function registerNotifications({ showWindow, getWindow, NotificationImpl = Notification }) {
   const live = new Set(); // keep notifications referenced until they're closed (otherwise clicks can be lost)
 
   ipcMain.handle('reminder:notify', (_e, payload) => {
-    const { title, body, date } = payload || {};
+    const { title, body, date, popUp } = payload || {};
+    if (popUp) bringUp(getWindow());
     if (!NotificationImpl.isSupported()) return false;
     // Only one reminder at a time: a new one covers everything still open (see reminders.js).
     for (const old of [...live]) old.close();

@@ -79,6 +79,7 @@ const GooglePush = (() => {
     const sec = Store.section(f.sectionId);
     const lines = [];
     if (f.notes) lines.push(f.notes, '');
+    if (f.subtasks.length) lines.push(...f.subtasks.map((s) => `${s.done ? '☑' : '☐'} ${s.text}`), '');
     lines.push(`Section: ${sec ? sec.name : '-'}${f.importance !== 'none' ? ` · Importance: ${DayTheme.level(f.importance).label}` : ''}`);
     // All-day events can't show a length, so write it down.
     if (f.duration && !f.time) lines.push(`Estimated time: ${Durations.label(f.duration)}`);

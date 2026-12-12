@@ -149,6 +149,10 @@ const Reminders = (() => {
       const t = Store.task(z.taskId);
       if (t && !t.done) add(t, dueAt(t.date, t.time));
     }
+    for (const f of Focus.due(now)) {
+      items.delete(f.task.id); // says more than a plain reminder for the same to-do
+      items.set(f.task.id, { ...makeItem(f.task, new Date(f.start), now, { missed: true }), kind: f.kind, start: f.start, end: f.end, text: f.text });
+    }
     if (!items.size) return;
 
     const notice = Toasts.add([...items.values()].reverse(), now); // latest first
@@ -169,8 +173,9 @@ const Reminders = (() => {
 })();
 
 // The in-app reminder pop-up (bottom-right), shown alongside the Windows
-// notification. There is only ever one: a single reminder shows on its own,
+// notification. There is only ever one for reminders: a single reminder shows on its own,
 // several are listed together until each is opened, done, snoozed or dismissed.
+// Focus mode to-dos get a pop-up of their own above it.
 const Toasts = (() => {
   const box = document.getElementById('toasts');
   const MAX_ROWS = 6;
@@ -207,6 +212,8 @@ const Toasts = (() => {
 
   const bodyOf = (i) => [i.opener, i.when, i.section].filter(Boolean).join(' · ');
 
+  const focusTitle = (i) => (i.kind === 'start' ? `Focus: ${i.title}` : `Time's up: ${i.title}`);
+
   // Adds reminders and returns the Windows notification that covers all that are waiting.
   function add(items, now) {
     const fresh = new Set(items.map((i) => i.taskId));
@@ -216,6 +223,16 @@ const Toasts = (() => {
     line = others[Math.floor(Math.random() * others.length)];
     render();
 
+    const focus = items.find((i) => i.kind);
+    if (focus) {
+      const others = waiting.length - 1;
+      return {
+        title: focusTitle(focus),
+        body: [focus.text, others ? `(${others} other reminder${others === 1 ? '' : 's'} waiting)` : ''].filter(Boolean).join('\n'),
+        date: focus.date,
+        popUp: true, // bring the app into view too
+      };
+    }
     if (waiting.length === 1) return { title: waiting[0].title, body: bodyOf(waiting[0]), date: waiting[0].date };
     const names = waiting.slice(0, MAX_IN_WINDOWS).map((i) => `${i.title.length > 45 ? `${i.title.slice(0, 44)}…` : i.title} · ${i.when}`);
     const more = waiting.length - names.length;
@@ -236,9 +253,37 @@ const Toasts = (() => {
   function openItem(i) { openDay(i.date); resolve([i.taskId]); }
 
   function render() {
-    if (!waiting.length) { box.replaceChildren(); return; }
-    const single = waiting.length === 1 ? waiting[0] : null;
-    const all = waiting.slice();
+    const plain = waiting.filter((i) => !i.kind);
+    box.replaceChildren(...waiting.filter((i) => i.kind).map(focusToast), ...(plain.length ? [reminderToast(plain)] : []));
+  }
+
+  function focusToast(i) {
+    const t = make('div', 'toast focus');
+    t.setAttribute('role', 'alert');
+    t.style.setProperty('--toast-color', DayTheme.level(i.importance).color);
+    const head = make('div', 'toast-head');
+    head.append(
+      make('span', 'icon icon-bell'),
+      make('span', 'toast-title', focusTitle(i)),
+      button('toast-close', '×', () => resolve([i.taskId]), i.kind === 'start' ? 'Close (asks again in a few minutes)' : 'Close'),
+    );
+    const act = (fn) => () => { const task = Store.task(i.taskId); if (task) fn(task); resolve([i.taskId]); };
+    const actions = make('div', 'toast-actions');
+    if (i.kind === 'start') {
+      actions.append(button('toast-btn primary', 'In Progress', act((task) => Focus.setInProgress(task, true))));
+    } else {
+      actions.append(
+        button('toast-btn primary', "Yes, it's done", act(Focus.complete)),
+        button('toast-btn', '15 more minutes', act((task) => Focus.moreTime(task))),
+      );
+    }
+    actions.append(button('toast-btn', 'Show task', () => openDay(i.date)));
+    t.append(head, make('div', 'toast-body', i.text), actions);
+    return t;
+  }
+
+  function reminderToast(all) {
+    const single = all.length === 1 ? all[0] : null;
 
     const t = make('div', 'toast');
     t.setAttribute('role', 'alert');
@@ -264,7 +309,9 @@ const Toasts = (() => {
         row.style.setProperty('--toast-color', DayTheme.level(i.importance).color);
         const open = button('toast-open', null, () => openItem(i), `Open the day of "${i.title}"`);
         open.append(make('span', 'toast-name', i.title), make('span', 'toast-when', i.when));
-        row.append(open, button('toast-done', '✓', () => Store.updateTask(i.taskId, { done: true }), `Mark "${i.title}" as done`));
+        row.append(open);
+        const task = Store.task(i.taskId);
+        if (task && Focus.canComplete(task)) row.append(button('toast-done', '✓', () => Store.updateTask(i.taskId, { done: true }), `Mark "${i.title}" as done`));
         list.append(row);
       }
       t.append(list);
@@ -273,7 +320,7 @@ const Toasts = (() => {
     actions.append(button('toast-btn', single ? 'Snooze 10 min' : 'Snooze all 10 min', () => snooze(all)));
     if (!single) actions.append(button('toast-btn', 'Dismiss all', () => resolve(all.map((i) => i.taskId))));
     t.append(actions);
-    box.replaceChildren(t);
+    return t;
   }
 
   function openDay(iso) {
@@ -285,13 +332,13 @@ const Toasts = (() => {
   // The Windows notification for a single reminder was clicked.
   function openedFromWindows(iso) {
     openDay(iso);
-    if (waiting.length === 1 && waiting[0].date === iso) resolve([waiting[0].taskId]);
+    if (waiting.length === 1 && !waiting[0].kind && waiting[0].date === iso) resolve([waiting[0].taskId]);
   }
 
   // Finished or deleted to-dos no longer need attention.
   function init() {
     Store.onChange(() => {
-      const gone = waiting.filter((i) => { const t = Store.task(i.taskId); return !t || t.done; });
+      const gone = waiting.filter((i) => { const t = Store.task(i.taskId); return !t || t.done || (i.kind && !Focus.stillApplies(i, t)); });
       if (gone.length) resolve(gone.map((i) => i.taskId));
     });
   }

@@ -5,6 +5,8 @@
 const Todos = (() => {
   let openAdd = null;   // { date: 'YYYY-MM-DD', sectionId } while an add box is open
   let uiVersion = 0;    // bumps when on-card UI state changes, so the card redraws
+  let openSub = null;   // id of the to-do whose "new sub-task" box is open
+  let subDraft = '';    // what is typed in it, kept when the card redraws
   let pendingAdd = null; // the open add box, so its text isn't lost when switching
   const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -212,11 +214,11 @@ const Todos = (() => {
   const DOUBLE_CLICK_MS = 400;
   let lastTick = 0;
 
-  function askUntick(t, cb) {
+  function askUntick(cb, onYes) {
     for (const el of document.querySelectorAll('.todo-untick')) el.remove();
     const b = make('button', 'todo-untick', 'Not done?');
     b.title = 'Click to mark this as not done';
-    b.addEventListener('click', () => Store.updateTask(t.id, { done: false }));
+    b.addEventListener('click', onYes);
     cb.after(b);
     setTimeout(() => b.remove(), CONFIRM_MS);
   }
@@ -224,7 +226,15 @@ const Todos = (() => {
   function onTickClick(e, t, cb) {
     // A ticked to-do moves down, so the second click of a double-click would land on the next one.
     if (Date.now() - lastTick < DOUBLE_CLICK_MS) { e.preventDefault(); return; }
-    if (t.done) { e.preventDefault(); askUntick(t, cb); return; }
+    if (t.done) { e.preventDefault(); askUntick(cb, () => Store.updateTask(t.id, { done: false })); return; }
+    if (!Focus.canComplete(t)) { // focus mode: say it's started first
+      e.preventDefault();
+      const b = cb.closest('.todo').querySelector('.focus-btn');
+      b.classList.remove('attention');
+      void b.offsetWidth; // restart the animation
+      b.classList.add('attention');
+      return;
+    }
     lastTick = Date.now();
     Store.updateTask(t.id, { done: true });
   }
@@ -269,6 +279,8 @@ const Todos = (() => {
       notes.title = t.notes;
       main.append(notes);
     }
+    if (Focus.isOn(t)) main.append(focusRow(t));
+    if (t.subtasks.length || openSub === t.id) main.append(subtaskList(t));
 
     // Importance dot: click to step through None > Low > Medium > High > Critical.
     const level = DayTheme.level(t.importance);
@@ -283,20 +295,113 @@ const Todos = (() => {
 
     const edit = make('button', 'todo-edit', '✎');
     edit.title = 'Edit details, date or importance';
-    edit.addEventListener('click', () => TaskDialog.open({ taskId: t.id }));
+    edit.addEventListener('click', () => { saveSub(); TaskDialog.open({ taskId: t.id }); });
 
     const del = make('button', 'todo-del', '×');
     del.title = t.recurring ? 'Delete this occurrence (use the pencil to delete them all)' : 'Delete to-do';
     del.addEventListener('click', () => Store.deleteTask(t.id));
 
-    li.append(cb, main, imp, edit, del);
+    const sub = make('button', 'todo-addsub', '+');
+    sub.title = t.recurring ? 'Add a sub-task to this day' : 'Add a sub-task';
+    sub.setAttribute('aria-label', sub.title);
+    sub.addEventListener('click', () => { saveSub(); openSub = t.id; redraw(); });
+
+    // Shown over the end of the name on hover, so names can use the full width.
+    const actions = make('div', 'todo-actions');
+    actions.append(sub, edit, del);
+
+    li.append(cb, main, actions, imp);
     return li;
+  }
+
+  // "In Progress" button of a focus to-do.
+  function focusRow(t) {
+    const row = make('div', 'focus-row');
+    const mark = make('span', 'focus-mark', 'Focus');
+    mark.title = Focus.HELP;
+    row.append(mark);
+    if (t.done) return row;
+    const on = Focus.inProgress(t);
+    const b = make('button', `focus-btn${on ? ' on' : ''}`, 'In Progress');
+    b.setAttribute('aria-pressed', String(on));
+    b.title = on ? 'You are working on this. Click again if you stopped.' : 'Click when you start. After that you can tick it off.';
+    b.addEventListener('click', () => Focus.setInProgress(t, !on));
+    row.append(b);
+    return row;
+  }
+
+  function subtaskList(t) {
+    const ul = make('ul', 'sub-list');
+    for (const s of t.subtasks) {
+      const li = make('li', `sub${s.done ? ' done' : ''}`);
+      const cb = make('input');
+      cb.type = 'checkbox';
+      cb.checked = s.done;
+      cb.setAttribute('aria-label', s.text);
+      cb.addEventListener('click', (e) => {
+        if (s.done) { e.preventDefault(); askUntick(cb, () => Store.updateSubtask(t.id, s.id, { done: false })); }
+        else Store.updateSubtask(t.id, s.id, { done: true });
+      });
+      const text = make('span', 'sub-text', s.text);
+      text.title = 'Double-click to rename';
+      text.addEventListener('dblclick', () => inlineEdit(text, s.text, (v) => Store.updateSubtask(t.id, s.id, { text: v })));
+      const del = make('button', 'sub-del', '×');
+      del.title = 'Delete sub-task';
+      del.addEventListener('click', () => Store.updateSubtask(t.id, s.id, null));
+      li.append(cb, text, del);
+      ul.append(li);
+    }
+    if (openSub === t.id) {
+      const li = make('li', 'sub');
+      li.append(subtaskBox(t));
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  // Close the "new sub-task" box and add what was typed.
+  function saveSub() {
+    const id = openSub;
+    const text = subDraft.trim();
+    openSub = null;
+    subDraft = '';
+    if (id && text) Store.addSubtask(id, text);
+  }
+
+  // Enter adds and stays open; Escape or an empty Enter closes; leaving it keeps what was typed.
+  function subtaskBox(t) {
+    const input = make('input', 'todo-add-input');
+    input.placeholder = 'New sub-task, then Enter';
+    input.maxLength = 200;
+    input.value = subDraft;
+    input.addEventListener('input', () => { subDraft = input.value; });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const more = !!subDraft.trim();
+        saveSub();
+        if (more) openSub = t.id;
+        redraw();
+      } else if (e.key === 'Escape') {
+        openSub = null;
+        subDraft = '';
+        redraw();
+      }
+    });
+    // Wait for the click that caused it, or redrawing would swallow that click.
+    // If the card was redrawn meanwhile, the new box has the draft.
+    input.addEventListener('blur', () => setTimeout(() => {
+      if (input.isConnected && document.activeElement !== input && openSub === t.id) { saveSub(); redraw(); }
+    }, 200));
+    requestAnimationFrame(() => input.focus());
+    return input;
   }
 
   function addBox(iso, sec) {
     const input = make('input', 'todo-add-input');
     input.placeholder = `New ${sec.name} to-do, then Enter`;
     input.maxLength = 300;
+    // Redrawn while typing? Keep the text.
+    if (pendingAdd && pendingAdd.iso === iso && pendingAdd.sectionId === sec.id) input.value = pendingAdd.input.value;
     pendingAdd = { input, iso, sectionId: sec.id };
 
     input.addEventListener('keydown', (e) => {
@@ -376,6 +481,11 @@ const Todos = (() => {
         line.append(document.createTextNode(t.time ? `${timeFmt.format(Reminders.dueAt(t.date, t.time))} ${t.text}` : t.text));
         if (t.recurring) line.append(make('span', 'icon icon-repeat mini-mark'));
         if (t.duration) line.append(make('span', 'mini-dur', Durations.label(t.duration)));
+        if (t.subtasks.length) {
+          const n = make('span', 'mini-dur', `${t.subtasks.filter((s) => s.done).length}/${t.subtasks.length}`);
+          n.title = 'Sub-tasks done';
+          line.append(n);
+        }
         wrap.append(line);
       }
       if (secTasks.length > PREVIEW_LINES) wrap.append(make('div', 'mini-more', `+${secTasks.length - PREVIEW_LINES} more`));

@@ -134,6 +134,12 @@
         <textarea id="task-notes" class="text-input" rows="3" maxlength="2000" placeholder="Details, steps, links..."></textarea>
       </div>
 
+      <div class="field" role="group" aria-labelledby="task-subtasks-label">
+        <span class="field-label" id="task-subtasks-label">Sub-tasks <span class="optional">optional</span></span>
+        <div id="task-subtasks" class="sub-edit-list"></div>
+        <button type="button" id="task-sub-add" class="g-btn small sub-add-btn">+ Add sub-task</button>
+      </div>
+
       <div class="field">
         <span class="field-label">Date</span>
         <div id="task-quick" class="quick-group"></div>
@@ -157,6 +163,14 @@
           <span>minutes</span>
           <button type="button" id="task-dur-clear" class="g-btn small hidden">Clear</button>
           <span id="task-dur-hint" class="date-summary" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="field focus-field">
+        <div class="inline-row">
+          <label class="focus-check"><input type="checkbox" id="task-focus"> Focus mode</label>
+          <span class="help" tabindex="0" aria-label="About Focus mode" aria-describedby="task-focus-tip">?<span id="task-focus-tip" class="help-tip" role="tooltip"></span></span>
+          <span id="task-focus-hint" class="date-summary past" aria-live="polite"></span>
         </div>
       </div>
 
@@ -254,6 +268,13 @@
             <p class="g-hint">Folder: <span id="art-folder" class="art-path"></span></p>
             <p class="g-hint">Add PNG, JPG, WebP, GIF, AVIF or SVG pictures; wide landscape ones (around 1920&times;1080) look best. New pictures show up automatically. The &ldquo;placeholder&rdquo; pictures are examples you can delete.</p>
           </section>
+          <section id="settings-text" class="settings-page hidden" aria-labelledby="settings-text-title">
+            <h3 id="settings-text-title">Text</h3>
+            <span class="field-label">Text size</span>
+            <div id="text-sizes" class="text-choices"></div>
+            <span class="field-label">Font</span>
+            <div id="font-choices" class="text-choices fonts"></div>
+          </section>
           <section id="settings-sorting" class="settings-page hidden" aria-labelledby="settings-sorting-title">
             <h3 id="settings-sorting-title">Sorting</h3>
             <p class="g-text">How to-dos are listed on the front day card. You can also switch this on the card itself when it's expanded.</p>
@@ -294,6 +315,7 @@
   <script src="sectionsDialog.js"></script>
   <script src="taskDialog.js"></script>
   <script src="reminders.js"></script>
+  <script src="focusMode.js"></script>
   <script src="settingsDialog.js"></script>
   <script src="art.js"></script>
   <script src="opacityBar.js"></script>
@@ -301,6 +323,7 @@
   <script src="dayView.js"></script>
   <script src="monthView.js"></script>
   <script src="yearView.js"></script>
+  <script src="textSettings.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

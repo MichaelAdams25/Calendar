@@ -30,6 +30,9 @@ const TaskDialog = (() => {
   const durMinutes = $('task-dur-minutes');
   const durClear = $('task-dur-clear');
   const durHint = $('task-dur-hint');
+  const subsBox = $('task-subtasks');
+  const focusBox = $('task-focus');
+  const focusHint = $('task-focus-hint');
   const repeatSelect = $('task-repeat');
   const repeatCustom = $('task-repeat-custom');
   const repeatInterval = $('task-repeat-interval');
@@ -66,6 +69,7 @@ const TaskDialog = (() => {
   let repeatPreset = 'none';   // id from Recurrence.presets()
   let customRule = null;       // { freq, interval, weekdays } for "Custom..."
   let reminders = new Set();   // minutes before
+  let subs = [];               // sub-tasks: [{ id?, text, done }]
   let scope = 'one';           // editing a repeating to-do: 'one' | 'all'
   let repeatTouched = false;   // the user changed Repeat by hand in this form
   let autoYearly = false;      // Repeat was switched to yearly because of the section
@@ -159,6 +163,7 @@ const TaskDialog = (() => {
       return b;
     }));
     durClear.classList.toggle('hidden', total === 0);
+    renderFocus();
 
     if (total && timeInput.value) {
       const start = Reminders.dueAt(Dates.iso(date), timeInput.value);
@@ -167,6 +172,40 @@ const TaskDialog = (() => {
     } else {
       durHint.textContent = '';
     }
+  }
+
+  // ---- Sub-tasks ----
+
+  function renderSubs(focusIndex = -1) {
+    subsBox.replaceChildren(...subs.map((s, i) => {
+      const row = make('div', 'sub-edit');
+      const input = make('input', `text-input${s.done ? ' done' : ''}`);
+      input.value = s.text;
+      input.maxLength = 200;
+      input.placeholder = 'Sub-task';
+      input.setAttribute('aria-label', `Sub-task ${i + 1}`);
+      input.addEventListener('input', () => { s.text = input.value; });
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) return;
+        e.preventDefault(); // not "save the task"
+        if (input.value.trim()) addSub(i + 1);
+      });
+      const del = make('button', 'icon-btn', '×');
+      del.type = 'button';
+      del.title = 'Remove this sub-task';
+      del.addEventListener('click', () => { subs.splice(i, 1); renderSubs(); });
+      row.append(input, del);
+      return row;
+    }));
+    if (focusIndex >= 0) subsBox.children[focusIndex].querySelector('input').focus();
+  }
+  function addSub(at = subs.length) { subs.splice(at, 0, { text: '', done: false }); renderSubs(at); }
+
+  // ---- Focus mode ----
+
+  const focusReady = () => !!(timeInput.value && currentDuration());
+  function renderFocus() {
+    focusHint.textContent = focusBox.checked && !focusReady() ? 'Needs a time and a duration, so it knows when to check in.' : '';
   }
 
   // ---- Repeat ----
@@ -413,6 +452,10 @@ const TaskDialog = (() => {
     timeInput.value = t ? t.time : fromEvent && !fromEvent.allDay ? eventTime(fromEvent) : '';
     timeClear.classList.toggle('hidden', !timeInput.value);
     setDuration(t ? t.duration : fromEvent ? fromEvent.duration : 0);
+    subs = t ? t.subtasks.map((s) => ({ ...s })) : [];
+    renderSubs();
+    focusBox.checked = !!(t && t.focus);
+    renderFocus();
     reminders = new Set(t ? t.reminders : []);
     scope = 'one';
     repeatTouched = false;
@@ -486,10 +529,15 @@ const TaskDialog = (() => {
     if (Number.isNaN(date.getTime())) { showError('Choose a valid date.'); return; }
     const duration = currentDuration();
     if (duration === null) { showError('Enter a duration in whole minutes, up to 7 days, or clear it.'); durHours.focus(); return; }
+    if (focusBox.checked && !focusReady()) {
+      showError('Focus mode needs a time and a duration. Set both, or untick Focus mode.');
+      (timeInput.value ? durHours : timeInput).focus();
+      return;
+    }
     errorBox.classList.add('hidden');
 
     const iso = Dates.iso(date);
-    const fields = { text, notes: notesInput.value, importance, sectionId, time: timeInput.value, duration, reminders: [...reminders] };
+    const fields = { text, notes: notesInput.value, importance, sectionId, time: timeInput.value, duration, reminders: [...reminders], subtasks: subs, focus: focusBox.checked };
     const rule = repeatLocked() ? null : currentRule();
     const end = currentEnd();
     if (rule && end.type === 'until' && (!end.until || end.until < iso)) {
@@ -502,7 +550,7 @@ const TaskDialog = (() => {
       if (scope === 'one') {
         const sameSlot = iso === editing.date && sectionId === editing.sectionId && fields.time === editing.time
           && JSON.stringify([...reminders].sort((a, b) => a - b)) === JSON.stringify(editing.reminders);
-        if (sameSlot) Store.updateTask(occId, { text, notes: fields.notes, importance, duration });
+        if (sameSlot) Store.updateTask(occId, { text, notes: fields.notes, importance, duration, subtasks: subs, focus: fields.focus });
         else Store.detachOccurrence(occId, { ...fields, date: iso }); // becomes its own to-do
       } else if (!rule) {
         if (!window.confirm(`Stop repeating "${text}"? A single to-do stays on ${longFmt.format(date)} and the other occurrences are removed.`)) return;
@@ -528,6 +576,8 @@ const TaskDialog = (() => {
         // Keep section, date and importance; clear the text for the next one.
         textInput.value = '';
         notesInput.value = '';
+        subs = [];
+        renderSubs();
         renderSummary();
         flash.textContent = `Added "${text.length > 30 ? `${text.slice(0, 30)}…` : text}"`;
         clearTimeout(flashTimer);
@@ -584,6 +634,10 @@ const TaskDialog = (() => {
     // Time
     timeInput.addEventListener('input', () => { timeClear.classList.toggle('hidden', !timeInput.value); renderDuration(); renderReminders(); });
     timeClear.addEventListener('click', () => { timeInput.value = ''; timeClear.classList.add('hidden'); renderDuration(); renderReminders(); });
+
+    $('task-sub-add').addEventListener('click', () => addSub());
+    focusBox.addEventListener('change', renderFocus);
+    $('task-focus-tip').textContent = Focus.HELP;
 
     // Duration
     for (const el of [durHours, durMinutes]) {
