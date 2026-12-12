@@ -13,6 +13,7 @@ const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', year: 'num
 
 const views = {
   day: { section: document.getElementById('day-view'), button: document.getElementById('show-day') },
+  one: { section: document.getElementById('onepage-view'), button: document.getElementById('show-one') },
   month: { section: document.getElementById('month-view'), button: document.getElementById('show-month') },
   year: { section: document.getElementById('year-view'), button: document.getElementById('show-year') },
 };
@@ -20,17 +21,20 @@ let currentView = 'day';
 
 // `date` (optional): which day/month/year to show; defaults to the day in focus.
 function showView(name, date = DayView.getFocus()) {
+  if (name !== currentView) Todos.closeBoxes();
   currentView = name;
   for (const [key, v] of Object.entries(views)) {
     v.section.classList.toggle('hidden', key !== name);
     v.button.classList.toggle('active', key === name);
   }
   if (name === 'day') DayView.render({ animate: false });
+  if (name === 'one') OnePage.show();
   if (name === 'month') MonthView.showMonthOf(date);
   if (name === 'year') YearView.showYearOf(date);
 }
 
 views.day.button.addEventListener('click', () => showView('day'));
+views.one.button.addEventListener('click', () => showView('one'));
 views.month.button.addEventListener('click', () => showView('month'));
 views.year.button.addEventListener('click', () => showView('year'));
 
@@ -42,6 +46,10 @@ document.addEventListener('keydown', (e) => {
     else if (e.key === 'ArrowRight') DayView.step(1);
     else if (e.key === 'Home' || e.key.toLowerCase() === 't') DayView.setFocus(new Date());
     else if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.altKey && !e.metaKey) DayView.toggleExpanded();
+  } else if (currentView === 'one') {
+    const days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (days) { e.preventDefault(); OnePage.step(days); }
+    else if (e.key === 'Home' || e.key.toLowerCase() === 't') OnePage.choose(new Date());
   } else if (currentView === 'month') {
     if (e.key === 'ArrowLeft') MonthView.shift(-1);
     else if (e.key === 'ArrowRight') MonthView.shift(1);
@@ -71,6 +79,7 @@ function updateClock() {
     else DayView.render();
     MonthView.render();
     if (currentView === 'year') YearView.render();
+    OnePage.render();
   }
 }
 
@@ -100,16 +109,19 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
     pickMonth: (date) => showView('month', date),
   });
   SectionsSettings.init();
+  OnePage.init();
   GoogleDialog.init();
   TaskDialog.init();
   Reminders.init();
   Art.init();
   SettingsDialog.init();
   ArtSettings.init();
+  BannerColors.init();
   OpacityBar.init();
   Todos.initSettings();
   TextSettings.init();
   GooglePush.init();
+  if (Store.settings().layout.start !== 'day') showView(Store.settings().layout.start);
 
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.
   const api = window.calendarApi;

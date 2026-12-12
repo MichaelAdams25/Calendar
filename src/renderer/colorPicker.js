@@ -1,5 +1,5 @@
 // Pop-out colour chooser for sections.
-//   ColorPicker.open(anchorEl, { current, autoColor, onPick(colorOrNull), onNextShade? })
+//   ColorPicker.open(anchorEl, { current, autoColor, onPick(colorOrNull), onNextShade?, autoLabel?, presets? })
 // current: '#rrggbb' or null (= automatic green-blue shade).
 
 const ColorPicker = (() => {
@@ -27,7 +27,7 @@ const ColorPicker = (() => {
     cleanup = null;
   }
 
-  function open(anchor, { current = null, autoColor, onPick, onNextShade }) {
+  function open(anchor, { current = null, autoColor, onPick, onNextShade, autoLabel: autoText = 'Automatic (green–blue)', presets = PRESETS }) {
     close();
     pop = make('div', 'color-pop');
     pop.setAttribute('role', 'dialog');
@@ -40,9 +40,9 @@ const ColorPicker = (() => {
     const autoBtn = make('button', `color-swatch auto${current ? '' : ' selected'}`);
     autoBtn.type = 'button';
     autoBtn.style.setProperty('--sw', autoColor);
-    autoBtn.title = 'Automatic green–blue shade';
+    autoBtn.title = autoText;
     autoBtn.addEventListener('click', () => pick(null));
-    const autoLabel = make('span', 'color-auto-label', 'Automatic (green–blue)');
+    const autoLabel = make('span', 'color-auto-label', autoText);
     autoRow.append(autoBtn, autoLabel);
     if (onNextShade) {
       const next = make('button', 'g-btn small', 'Next shade');
@@ -55,7 +55,7 @@ const ColorPicker = (() => {
 
     // Palette
     const grid = make('div', 'color-grid');
-    for (const [hex, name] of PRESETS) {
+    for (const [hex, name] of presets) {
       const b = make('button', `color-swatch${current === hex ? ' selected' : ''}`);
       b.type = 'button';
       b.style.setProperty('--sw', hex);

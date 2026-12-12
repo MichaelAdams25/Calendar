@@ -336,7 +336,7 @@ const Toasts = (() => {
 
   function openDay(iso) {
     const [y, m, d] = iso.split('-').map(Number);
-    document.getElementById('show-day').click();
+    if (!OnePage.isVisible()) showView('day');
     DayView.setFocus(new Date(y, m - 1, d));
   }
 

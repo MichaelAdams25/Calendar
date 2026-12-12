@@ -29,7 +29,7 @@ const Todos = (() => {
     return list.slice().sort((a, b) => (a.done - b.done) || (rank(b) - rank(a)) || (a.created - b.created));
   }
 
-  function redraw() { uiVersion++; DayView.render(); }
+  function redraw() { uiVersion++; DayView.render(); OnePage.render(); }
 
   function setOpenAdd(next) {
     flushPendingAdd();
@@ -180,9 +180,15 @@ const Todos = (() => {
     if (!groups.length) body.append(make('div', 'card-empty', 'No to-dos'));
   }
 
+  // Before the list moves to another view: keep what's typed in open boxes.
+  function closeBoxes() {
+    saveSub();
+    if (openAdd) setOpenAdd(null);
+  }
+
   // Bring a to-do on the focused card into view and highlight it for a moment.
   function reveal(taskId) {
-    const row = [...document.querySelectorAll('.day-card.is-focus .todo')].find((e) => e.dataset.taskId === taskId);
+    const row = [...document.querySelectorAll(OnePage.isVisible() ? '#op-tasks .todo' : '.day-card.is-focus .todo')].find((e) => e.dataset.taskId === taskId);
     if (!row) return;
     row.scrollIntoView({ block: 'center' });
     row.classList.remove('reveal');
@@ -496,6 +502,7 @@ const Todos = (() => {
     renderBody,
     initSettings,
     reveal,
+    closeBoxes,
     groupsByTime,
     get uiVersion() { return uiVersion; },
   };

@@ -8,6 +8,73 @@ const MonthView = (() => {
   let viewMonth = Dates.firstOfMonth(new Date());
   let onPickDay = () => {};
 
+  // One day of a month grid (also used by the One-Page View).
+  function dayCell(d, month, today, onPick) {
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    if (d.getMonth() !== month) cell.classList.add('other-month');
+    if (Dates.sameDay(d, today)) cell.classList.add('today');
+    if (d.getDay() === 0 || d.getDay() === 6) cell.classList.add('weekend');
+    cell.style.setProperty('--card-accent', DayTheme.resolve(d));
+    const top = Store.topImportance(Dates.iso(d));
+    if (top !== 'none') {
+      cell.classList.add('has-importance');
+      cell.title = `Most important open to-do: ${DayTheme.level(top).label}`;
+    }
+
+    const num = document.createElement('span');
+    num.className = 'day-num';
+    num.textContent = d.getDate();
+    cell.appendChild(num);
+
+    const holidays = Holidays.forDate(d);
+    if (holidays.some((h) => h.type === 'federal')) cell.classList.add('has-federal-holiday');
+    for (const h of holidays) {
+      const tag = document.createElement('div');
+      tag.className = `cell-holiday holiday-${h.type}`;
+      tag.textContent = Holidays.label(h);
+      tag.title = `${Holidays.label(h)} (${h.type === 'federal' ? 'federal holiday' : 'observance'})`;
+      cell.appendChild(tag);
+    }
+
+    // Google Calendar events: first two, then a count.
+    const events = GCal.eventsFor(d);
+    for (const ev of events.slice(0, 2)) {
+      const line = document.createElement('div');
+      line.className = 'cell-event';
+      line.style.setProperty('--ev-color', ev.color);
+      line.textContent = ev.allDay ? ev.title : `${GCal.timeLabel(ev, d)} ${ev.title}`;
+      line.title = `${GCal.timeLabel(ev, d)}: ${ev.title}${ev.calendarName ? ` (${ev.calendarName})` : ''}`;
+      cell.appendChild(line);
+    }
+    if (events.length > 2) {
+      const more = document.createElement('div');
+      more.className = 'cell-more';
+      more.textContent = `+${events.length - 2} more`;
+      cell.appendChild(more);
+    }
+
+    // One dot per section that has to-dos that day (faded once they're all done).
+    const tasks = Store.tasksFor(Dates.iso(d));
+    if (tasks.length) {
+      const dots = document.createElement('div');
+      dots.className = 'cell-dots';
+      for (const sec of Store.sections()) {
+        const secTasks = tasks.filter((t) => t.sectionId === sec.id);
+        if (!secTasks.length) continue;
+        const open = secTasks.filter((t) => !t.done).length;
+        const dot = document.createElement('span');
+        dot.className = `cell-dot${open ? '' : ' all-done'}`;
+        dot.style.setProperty('--sec-color', Store.sectionColor(sec));
+        dot.title = `${sec.name}: ${open} open, ${secTasks.length - open} done`;
+        dots.appendChild(dot);
+      }
+      cell.appendChild(dots);
+    }
+    cell.addEventListener('click', () => onPick(d));
+    return cell;
+  }
+
   function render() {
     const today = new Date();
     const month = viewMonth.getMonth();
@@ -16,70 +83,7 @@ const MonthView = (() => {
     const gridStart = Dates.addDays(viewMonth, -viewMonth.getDay()); // back to Sunday
     grid.replaceChildren();
     for (let i = 0; i < 42; i++) { // always 6 weeks so the layout stays steady
-      const d = Dates.addDays(gridStart, i);
-      const cell = document.createElement('div');
-      cell.className = 'day';
-      if (d.getMonth() !== month) cell.classList.add('other-month');
-      if (Dates.sameDay(d, today)) cell.classList.add('today');
-      if (d.getDay() === 0 || d.getDay() === 6) cell.classList.add('weekend');
-      cell.style.setProperty('--card-accent', DayTheme.resolve(d));
-      const top = Store.topImportance(Dates.iso(d));
-      if (top !== 'none') {
-        cell.classList.add('has-importance');
-        cell.title = `Most important open to-do: ${DayTheme.level(top).label}`;
-      }
-
-      const num = document.createElement('span');
-      num.className = 'day-num';
-      num.textContent = d.getDate();
-      cell.appendChild(num);
-
-      const holidays = Holidays.forDate(d);
-      if (holidays.some((h) => h.type === 'federal')) cell.classList.add('has-federal-holiday');
-      for (const h of holidays) {
-        const tag = document.createElement('div');
-        tag.className = `cell-holiday holiday-${h.type}`;
-        tag.textContent = Holidays.label(h);
-        tag.title = `${Holidays.label(h)} (${h.type === 'federal' ? 'federal holiday' : 'observance'})`;
-        cell.appendChild(tag);
-      }
-
-      // Google Calendar events: first two, then a count.
-      const events = GCal.eventsFor(d);
-      for (const ev of events.slice(0, 2)) {
-        const line = document.createElement('div');
-        line.className = 'cell-event';
-        line.style.setProperty('--ev-color', ev.color);
-        line.textContent = ev.allDay ? ev.title : `${GCal.timeLabel(ev, d)} ${ev.title}`;
-        line.title = `${GCal.timeLabel(ev, d)}: ${ev.title}${ev.calendarName ? ` (${ev.calendarName})` : ''}`;
-        cell.appendChild(line);
-      }
-      if (events.length > 2) {
-        const more = document.createElement('div');
-        more.className = 'cell-more';
-        more.textContent = `+${events.length - 2} more`;
-        cell.appendChild(more);
-      }
-
-      // One dot per section that has to-dos that day (faded once they're all done).
-      const tasks = Store.tasksFor(Dates.iso(d));
-      if (tasks.length) {
-        const dots = document.createElement('div');
-        dots.className = 'cell-dots';
-        for (const sec of Store.sections()) {
-          const secTasks = tasks.filter((t) => t.sectionId === sec.id);
-          if (!secTasks.length) continue;
-          const open = secTasks.filter((t) => !t.done).length;
-          const dot = document.createElement('span');
-          dot.className = `cell-dot${open ? '' : ' all-done'}`;
-          dot.style.setProperty('--sec-color', Store.sectionColor(sec));
-          dot.title = `${sec.name}: ${open} open, ${secTasks.length - open} done`;
-          dots.appendChild(dot);
-        }
-        cell.appendChild(dots);
-      }
-      cell.addEventListener('click', () => onPickDay(d));
-      grid.appendChild(cell);
+      grid.appendChild(dayCell(Dates.addDays(gridStart, i), month, today, (d) => onPickDay(d)));
     }
   }
 
@@ -103,5 +107,5 @@ const MonthView = (() => {
     render();
   }
 
-  return { init, render, shift, showMonthOf };
+  return { init, render, shift, showMonthOf, dayCell };
 })();

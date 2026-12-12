@@ -10,9 +10,13 @@ const OpacityBar = (() => {
 
   function render() {
     const { art, cards, banner } = Store.settings();
-    $('banner-opacity').value = banner.opacity;
-    $('banner-opacity').disabled = banner.mode === 'off';
-    $('banner-opacity-value').textContent = banner.mode === 'off' ? 'Banner is off' : `${banner.opacity}%`;
+    // A plain colour has an opacity of its own.
+    const plain = banner.mode === 'off';
+    const bannerOpacity = plain ? banner.plain.opacity : banner.opacity;
+    const standard = plain && !banner.plain.color;
+    $('banner-opacity').value = bannerOpacity;
+    $('banner-opacity').disabled = standard;
+    $('banner-opacity-value').textContent = standard ? 'Standard bar' : `${bannerOpacity}%`;
     $('art-opacity').value = art.opacity;
     $('art-opacity').disabled = !art.enabled;
     $('art-opacity-value').textContent = art.enabled ? `${art.opacity}%` : 'Pictures are off';
@@ -21,7 +25,7 @@ const OpacityBar = (() => {
   }
 
   function open() {
-    showView('day');
+    if (currentView !== 'one') showView('day');
     bar.classList.remove('hidden');
     render();
     DayView.render({ animate: false }); // the cards have a little less room now
@@ -36,7 +40,11 @@ const OpacityBar = (() => {
   function init() {
     $('art-opacity').addEventListener('input', (e) => Store.updateArtSettings({ opacity: Number(e.target.value) }));
     $('card-opacity').addEventListener('input', (e) => Store.updateCardSettings({ opacity: Number(e.target.value) }));
-    $('banner-opacity').addEventListener('input', (e) => Store.updateBannerSettings({ opacity: Number(e.target.value) }));
+    $('banner-opacity').addEventListener('input', (e) => {
+      const opacity = Number(e.target.value);
+      if (Store.settings().banner.mode === 'off') Store.updateBannerPlain({ opacity });
+      else Store.updateBannerSettings({ opacity });
+    });
     $('opacity-done').addEventListener('click', close);
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && isOpen() && !document.querySelector('.modal:not(.hidden)')) close();

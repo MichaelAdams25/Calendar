@@ -46,6 +46,8 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
   - `dayTheme.js` - `DayTheme.levels` (id/label/colour: None blue, Low green, Medium yellow, High orange, Critical red). `accentFor(date)` gives the colour of the day's top *unfinished* importance, or null for default blue. Used by day cards (`--card-accent`: band, border, glow) and month cells (top bar).
   - `dayView.js` - `DayView` day carousel (the default view).
   - `monthView.js` - `MonthView` month grid (secondary view; clicking a day opens it in the carousel).
+  - `onePage.js` - `OnePage`, the One-Page View (button beside Days/Month/Year), from the user's sketch, which was explicitly **not final**, so expect changes. Grid areas in `.op-grid`: glance | tasks | month over art, and week along the bottom (under 960px: two columns, no picture panel, scrolls). The chosen day is `DayView.getFocus()`, so it carries over between views. Tasks reuse `Todos.renderBody(..., 'full')`, the month reuses `MonthView.dayCell`, week tiles use the compact list without fading. "At a glance" (my suggestion for the spot the user left open) is always about today: progress and planned time left, Up next (3 timed items, 7 days), Coming up (30 days: federal holidays, anniversary/birthday sections, high/critical). The picture is shown in full in `#op-art` and faintly behind everything in `#op-art-layer`. Panels follow Card opacity. Settings > Layout (`settings.layout.start`) picks the opening view. Code that redraws the to-do list must also call `OnePage.render()` (a no-op while hidden); `Todos.closeBoxes()` runs on every view switch.
+  - `bannerColors.js` - `BannerColors`: the "Plain" banner (`settings.banner.plain {color, color2, style, opacity}`): ready-made gradients, own colour, style and second colour; switches to dark clock text on light colours.
   - `yearView.js` - `YearView`: 12 mini-months (4 columns; 3 below 1000px and 2 below 760px; rows share the height and only scroll if the window is short, scrolling to the current month). Today is ringed, federal holidays are gold, the tint is the top unfinished importance, a dot marks to-dos (faded when all are done), and a line on top marks Google events. Tooltips give counts. Clicking a day opens the carousel; clicking a month name opens the Month view. Arrows change year; Home/T jumps to this year. Re-renders on Store/GCal changes while visible. `showView(name, date)` in renderer.js takes an optional date.
   - `renderer.js` - clock, Days/Month toggle, keyboard shortcuts, midnight rollover.
   - `styles.css` - dark theme, CSS variables in `:root`.
@@ -68,7 +70,6 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
 - Main process logs page load and renderer errors to the terminal.
 
 ## Planned / ideas (from the user)
-- **One-Page View**: an alternative layout next to the current one. The user will supply an MS Paint sketch; wait for it. Open question: a button at the top or a setting (suggested: a button beside Days/Month/Year, plus "open with" in Settings).
 - **Android version** (later, only an idea): Electron doesn't run on Android, but `src/renderer/` is plain web code that only talks to the PC through `window.calendarApi`, so it could go in a wrapper such as Capacitor with that bridge rewritten. Needs: phone storage, scheduled phone notifications (reminders are now checked by a running page), Google sign-in for Android, artwork from the phone, a narrow touch layout (hover buttons, double-click, the card fan), and two-way sync between PC and phone, which is the biggest part. Keep new PC-only features behind `calendarApi`.
 - GitHub: later, after the user has tidied their repositories.
 
@@ -93,3 +94,4 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
 18. Framed groups and larger beveled to-dos in the time view, font and text size settings, sub-tasks, and Focus mode.
 19. Slightly larger cards, Sections moved into Settings, new sections from the task window, and Focus mode check-in choices and break reminders.
 20. Notification clicks only open the to-do, and the top bar became a banner with its own picture and opacity.
+21. One-Page View with an opening-view setting, and colours and gradients for the plain banner.

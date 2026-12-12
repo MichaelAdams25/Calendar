@@ -19,7 +19,9 @@
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off", "image": file name, "opacity": 0-100 },
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off", "image": file name, "opacity": 0-100,
+//                             "plain": { "color", "color2", "style", "opacity" } },   // see bannerColors.js
+//                 "layout": { "start": "day"|"one"|"month"|"year" },
 //                 "cards": { "opacity": 10-100, "sort": "section"|"time" },
 //                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool } },
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
@@ -69,6 +71,8 @@ const Store = (() => {
     const gp = (s && s.googlePush) || {};
     const text = (s && s.text) || {};
     const banner = (s && s.banner) || {};
+    const plain = banner.plain || {};
+    const layout = (s && s.layout) || {};
     const cards = (s && s.cards) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
@@ -80,7 +84,14 @@ const Store = (() => {
         mode: ['same', 'own', 'off'].includes(banner.mode) ? banner.mode : 'same',
         image: typeof banner.image === 'string' ? banner.image : '',
         opacity: percent(banner.opacity, 0, 60),
+        plain: {
+          color: cleanColor(plain.color),
+          color2: cleanColor(plain.color2),
+          style: ['solid', 'across', 'down', 'diagonal', 'glow'].includes(plain.style) ? plain.style : 'solid',
+          opacity: percent(plain.opacity, 0, 100),
+        },
       },
+      layout: { start: ['day', 'one', 'month', 'year'].includes(layout.start) ? layout.start : 'day' },
       text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
     };
   }
@@ -596,6 +607,12 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  const updateBannerPlain = (patch) => updateBannerSettings({ plain: { ...data.settings.banner.plain, ...patch } });
+  function updateLayoutSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, layout: { ...data.settings.layout, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateTextSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, text: { ...data.settings.text, ...patch } });
     persist();
@@ -651,7 +668,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

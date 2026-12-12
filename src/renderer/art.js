@@ -14,6 +14,8 @@
 const Art = (() => {
   const layer = document.getElementById('art-layer');
   const banner = document.getElementById('banner-layer');
+  const onePageLayer = document.getElementById('op-art-layer'); // faint, behind the One-Page View
+  const onePagePicture = document.getElementById('op-art');     // in full, in its own panel
   const header = document.querySelector('.clock-bar');
   const api = window.calendarApi && window.calendarApi.art;
 
@@ -62,8 +64,11 @@ const Art = (() => {
 
   function applySettings() {
     const s = Store.settings();
-    layer.classList.toggle('off', !s.art.enabled || !images.length);
-    setLook(layer, s.art.opacity);
+    for (const l of [layer, onePageLayer]) {
+      l.classList.toggle('off', !s.art.enabled || !images.length);
+      setLook(l, s.art.opacity);
+    }
+    onePagePicture.classList.toggle('empty', !images.length);
     setLook(banner, s.banner.opacity);
     showBanner(DayView.getFocus());
   }
@@ -104,7 +109,7 @@ const Art = (() => {
       img.src = url;
     };
   }
-  const fadeBackground = makeFader(layer);
+  const dayFaders = [layer, onePageLayer, onePagePicture].map(makeFader);
   const fadeBanner = makeFader(banner);
 
   function showBanner(date, step = 0) {
@@ -114,7 +119,7 @@ const Art = (() => {
     header.classList.toggle('has-banner', !!im);
   }
   function show(date, step = 0) {
-    fadeBackground(imageFor(date), step);
+    for (const fade of dayFaders) fade(imageFor(date), step);
     showBanner(date, step);
   }
 
@@ -160,7 +165,8 @@ const ArtSettings = (() => {
     const s = Store.settings().art;
     $('art-enabled').checked = s.enabled;
     const { cards, banner } = Store.settings();
-    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${cards.opacity}%, banner ${banner.opacity}%`;
+    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${cards.opacity}%, banner ${banner.mode === 'off' ? banner.plain.opacity : banner.opacity}%`;
+    BannerColors.render();
     for (const r of document.querySelectorAll('input[name="banner-mode"]')) r.checked = r.value === banner.mode;
     renderBannerPictures();
     const n = Art.images.length;
