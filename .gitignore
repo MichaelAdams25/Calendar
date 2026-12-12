@@ -5,5 +5,8 @@ out/
 # Google client secrets (the app keeps its own copy in %APPDATA%\Calendar)
 client_secret*.json
 
+# Suggestions from a helper can contain private details
+suggestions/*.json
+
 # Launcher shortcut: specific to this PC, recreated at every start
 Calendar.lnk

@@ -18,6 +18,7 @@
 //                  "created", "updated" }],
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
+//   "suggestionLog": { "<key>": handledAtMs },                       // a helper's suggestions that were added or dismissed
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
 //   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off", "image": file name, "opacity": 0-100,
 //                             "plain": { "color", "color2", "style", "opacity" } },   // see bannerColors.js
@@ -140,6 +141,7 @@ const Store = (() => {
       series: [],
       reminderLog: {},
       focusLog: {},
+      suggestionLog: {},
       snoozes: [],
       migrations: [],
       hiddenEvents: [],
@@ -198,6 +200,9 @@ const Store = (() => {
     const reminderLog = {};
     for (const [k, v] of Object.entries(raw.reminderLog || {})) if (Number(v) > cutoff) reminderLog[k] = Number(v);
 
+    const suggestionLog = {};
+    for (const [k, v] of Object.entries(raw.suggestionLog || {})) if (Number(v) > Date.now() - 400 * 86400000) suggestionLog[k] = Number(v);
+
     const focusLog = {};
     for (const [k, v] of Object.entries(raw.focusLog || {})) {
       if (!v || typeof v !== 'object') continue;
@@ -210,7 +215,7 @@ const Store = (() => {
       .map((s) => ({ id: s.id || uid(), taskId: s.taskId, fireAt: s.fireAt }));
 
     const hiddenEvents = Array.isArray(raw.hiddenEvents) ? [...new Set(raw.hiddenEvents.filter((x) => typeof x === 'string'))] : [];
-    return { ...raw, version: 1, sections, tasks, series, reminderLog, focusLog, snoozes, migrations, hiddenEvents, settings: cleanSettings(raw.settings), gsync: cleanGsync(raw.gsync) };
+    return { ...raw, version: 1, sections, tasks, series, reminderLog, focusLog, suggestionLog, snoozes, migrations, hiddenEvents, settings: cleanSettings(raw.settings), gsync: cleanGsync(raw.gsync) };
   }
 
   function cleanExceptions(ex) {
@@ -653,6 +658,11 @@ const Store = (() => {
 
   const allTasks = () => data.tasks;
   const allSeries = () => data.series;
+  const suggestionHandled = (key) => Object.hasOwn(data.suggestionLog, key);
+  function setSuggestionHandled(key, handled) {
+    if (handled) data.suggestionLog[key] = Date.now(); else delete data.suggestionLog[key];
+    persist();
+  }
   const wasFired = (key) => key in data.reminderLog;
   function markFired(key) { data.reminderLog[key] = Date.now(); persist(); }
   const snoozes = () => data.snoozes;
@@ -665,6 +675,7 @@ const Store = (() => {
     get version() { return version; },
     sections, section, sectionColor, autoColor, addSection, renameSection, setSectionColor, cycleSectionShade, moveSection, deleteSection, taskCountInSection,
     tasksFor, task, addTask, updateTask, deleteTask, topImportance,
+    suggestionHandled, setSuggestionHandled,
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,

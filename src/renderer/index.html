@@ -20,13 +20,14 @@
         <div class="clock-zone" id="clock-zone"></div>
       </div>
       <button id="open-create-task" class="create-task-btn" title="Create a task (N)"><span class="plus">+</span><span>Create<span class="label-long"> Task</span></span></button>
+      <button id="open-suggest" class="header-btn suggest-btn">Suggested<span class="label-long"> Tasks</span><span id="suggest-badge" class="suggest-badge hidden"></span></button>
     </div>
     <div class="header-actions">
       <button id="open-google" class="header-btn google-btn"><span class="status-dot"></span>Google</button>
       <button id="open-settings" class="header-btn" title="Sections, background, sorting and text">Settings</button>
       <div class="view-toggle" role="tablist">
-        <button id="show-day" class="active" role="tab">Days</button>
         <button id="show-one" role="tab">One-Page</button>
+        <button id="show-day" class="active" role="tab">Days</button>
         <button id="show-month" role="tab">Month</button>
         <button id="show-year" role="tab">Year</button>
       </div>
@@ -162,6 +163,28 @@
       <div class="year-grid" id="year-grid"></div>
     </section>
   </main>
+
+  <!-- Suggested Tasks window -->
+  <div id="suggest-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="suggest-title">
+    <div class="modal-card suggest-window">
+      <header class="modal-head">
+        <h2 id="suggest-title">Suggested Tasks</h2>
+        <button id="suggest-close" class="icon-btn" title="Close (Esc)">&times;</button>
+      </header>
+      <div class="suggest-top">
+        <input id="suggest-search" class="text-input" type="search" placeholder="Search suggestions" aria-label="Search suggestions">
+        <div class="suggest-day">
+          <span>Add to</span>
+          <button type="button" id="suggest-today" class="pill">Today</button>
+          <button type="button" id="suggest-tomorrow" class="pill">Tomorrow</button>
+          <input type="date" id="suggest-date" class="text-input date-input" aria-label="Day to add to">
+        </div>
+      </div>
+      <div id="suggest-categories" class="pill-group" role="group" aria-label="Kinds of tasks"></div>
+      <div id="suggest-list" class="suggest-list"></div>
+      <footer class="suggest-foot"><button type="button" id="suggest-done" class="g-btn primary">Done</button></footer>
+    </div>
+  </div>
 
   <!-- Create / edit task window -->
   <div id="task-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
@@ -357,8 +380,8 @@
           <section id="settings-layout" class="settings-page hidden" aria-labelledby="settings-layout-title">
             <h3 id="settings-layout-title">Layout</h3>
             <p class="g-text">Which view Calendar opens with. You can switch at any time with the buttons at the top right.</p>
-            <label class="sort-choice"><input type="radio" name="start-view" value="day"><span><b>Days</b><small>The day cards.</small></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="one"><span><b>One-Page</b><small>To-dos, month, week and what's coming up, on one screen.</small></span></label>
+            <label class="sort-choice"><input type="radio" name="start-view" value="day"><span><b>Days</b><small>The day cards.</small></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="month"><span><b>Month</b></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="year"><span><b>Year</b></span></label>
           </section>
@@ -419,6 +442,8 @@
   <script src="yearView.js"></script>
   <script src="textSettings.js"></script>
   <script src="bannerColors.js"></script>
+  <script src="taskTemplates.js"></script>
+  <script src="suggestDialog.js"></script>
   <script src="onePage.js"></script>
   <script src="renderer.js"></script>
 </body>

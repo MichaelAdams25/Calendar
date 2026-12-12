@@ -943,7 +943,7 @@ main { flex: 1; min-height: 0; display: flex; }
   .header-actions { margin-left: auto; }
   .clock-zone { display: none; }
   .clock-time { font-size: 26px; }
-  .create-task-btn .label-long { display: none; }
+  .header-left .label-long { display: none; }
   .header-btn { padding: 7px 9px; }
 }
 
@@ -1271,6 +1271,29 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 /* Automatic (green-blue) colour: a dashed ring around the dot. */
 .section-swatch.is-auto { border: 2px dashed color-mix(in srgb, var(--sec-color) 55%, #fff); }
 .section-add .section-swatch { align-self: center; width: 26px; height: 26px; }
+
+/* ---- Suggested Tasks window ---- */
+.header-left .suggest-btn { display: inline-flex; align-items: center; margin-left: -14px; padding-block: 11px; white-space: pre; }
+.suggest-badge { min-width: 20px; margin-left: 8px; padding: 1px 6px; border-radius: 999px; background: #a98cff; color: #16131f; font-size: calc(12px * var(--text-scale)); font-weight: 700; text-align: center; }
+.suggest-badge.hidden { display: none; }
+.modal-card.suggest-window { width: min(780px, calc(100vw - 40px)); height: min(680px, calc(100vh - 60px)); display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.suggest-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.suggest-top #suggest-search { flex: 1; min-width: 180px; }
+.suggest-day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: calc(14px * var(--text-scale)); color: #c9ccd4; }
+.suggest-day .date-input { width: calc(150px * var(--text-scale)); padding-block: 6px; font-size: calc(14px * var(--text-scale)); }
+.suggest-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 6px; }
+.suggest-card { flex: none; display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-left: 4px solid var(--sec-color); border-radius: 8px; background: color-mix(in srgb, var(--sec-color) 8%, var(--cell)); }
+.suggest-card.added { background: color-mix(in srgb, #4cc38a 14%, var(--cell)); }
+.suggest-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.suggest-text { font-size: calc(15px * var(--text-scale)); overflow-wrap: anywhere; }
+.suggest-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: calc(12.5px * var(--text-scale)); color: var(--muted); }
+.suggest-sec { color: var(--sec-color); }
+.suggest-imp { color: var(--imp-color); }
+.suggest-reason { font-size: calc(13px * var(--text-scale)); color: #b9bfcb; line-height: 1.4; overflow-wrap: anywhere; }
+.suggest-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 55%; }
+.suggest-added { font-size: calc(13px * var(--text-scale)); color: #8de6a2; }
+.suggest-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 12px 2px; }
+.suggest-foot { display: flex; justify-content: flex-end; }
 
 /* ---- Settings window ---- */
 .modal-card.settings-card { width: min(800px, calc(100vw - 40px)); height: min(580px, calc(100vh - 60px)); display: flex; flex-direction: column; overflow: hidden; }

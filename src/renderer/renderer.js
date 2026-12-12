@@ -40,7 +40,7 @@ views.year.button.addEventListener('click', () => showView('year'));
 
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
-  if (GoogleDialog.isOpen() || TaskDialog.isOpen() || SettingsDialog.isOpen()) return;
+  if (document.querySelector('.modal:not(.hidden)')) return;
   if (currentView === 'day') {
     if (e.key === 'ArrowLeft') DayView.step(-1);
     else if (e.key === 'ArrowRight') DayView.step(1);
@@ -112,6 +112,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   OnePage.init();
   GoogleDialog.init();
   TaskDialog.init();
+  SuggestDialog.init();
   Reminders.init();
   Art.init();
   SettingsDialog.init();
@@ -127,6 +128,6 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   const api = window.calendarApi;
   if (api) {
     api.onReminderOpen((payload) => Toasts.openedFromWindows(payload));
-    api.onCreateTask(() => { if (!TaskDialog.isOpen()) TaskDialog.open(); });
+    api.onCreateTask(() => { SuggestDialog.close(); if (!TaskDialog.isOpen()) TaskDialog.open(); });
   }
 });

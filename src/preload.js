@@ -20,6 +20,13 @@ contextBridge.exposeInMainWorld('calendarApi', {
     onChanged: (callback) => ipcRenderer.on('art:changed', (_e, payload) => callback(payload)),
   },
 
+  // To-dos suggested by a helper (JSON files in the "suggestions" folder next to the app)
+  suggestions: {
+    list: () => ipcRenderer.invoke('suggestions:list'),
+    openFolder: () => ipcRenderer.invoke('suggestions:openFolder'),
+    onChanged: (callback) => ipcRenderer.on('suggestions:changed', (_e, payload) => callback(payload)),
+  },
+
   // Google Calendar (read-only)
   google: {
     status: () => ipcRenderer.invoke('google:status'),

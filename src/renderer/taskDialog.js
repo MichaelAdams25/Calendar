@@ -1,6 +1,8 @@
 // Create / edit task window.
 //   TaskDialog.open()                      - new task (date = the day in focus)
 //   TaskDialog.open({ date, sectionId })   - new task with presets
+//   TaskDialog.open({ draft, onSaved })    - new task filled in with { text, notes, importance, time,
+//                                            duration, subtasks }; onSaved runs once it's created
 //   TaskDialog.open({ taskId })            - edit an existing task (also moves it to another day)
 
 const TaskDialog = (() => {
@@ -73,6 +75,7 @@ const TaskDialog = (() => {
   let scope = 'one';           // editing a repeating to-do: 'one' | 'all'
   let repeatTouched = false;   // the user changed Repeat by hand in this form
   let autoYearly = false;      // Repeat was switched to yearly because of the section
+  let savedHook = null;        // told once when the new task is created (see open({ onSaved }))
   let fromEvent = null;        // the Google event being turned into a to-do (see Store.adoptEvent)
 
   const make = (tag, cls, text) => {
@@ -461,8 +464,10 @@ const TaskDialog = (() => {
 
   // ---- Open / close ----
 
-  function open({ taskId = null, date: presetDate = null, sectionId: presetSection = null, event = null } = {}) {
+  function open({ taskId = null, date: presetDate = null, sectionId: presetSection = null, event = null, draft = null, onSaved = null } = {}) {
     const t = taskId ? Store.task(taskId) : null;
+    const from = t || draft; // what to fill the form with
+    savedHook = t ? null : onSaved;
     editingId = t ? t.id : null;
     editing = t ? { ...t } : null;
     fromEvent = !t && event ? event : null;
@@ -477,18 +482,18 @@ const TaskDialog = (() => {
     errorBox.classList.add('hidden');
     flash.textContent = '';
 
-    textInput.value = t ? t.text : fromEvent ? fromEvent.title : '';
-    notesInput.value = t ? t.notes : fromEvent ? eventNotes(fromEvent) : '';
-    importance = t ? t.importance : 'none';
+    textInput.value = from ? from.text : fromEvent ? fromEvent.title : '';
+    notesInput.value = from ? from.notes : fromEvent ? eventNotes(fromEvent) : '';
+    importance = from ? from.importance : 'none';
     sectionId = t ? t.sectionId : (presetSection || sectionId);
     const d = t ? new Date(`${t.date}T00:00:00`)
       : fromEvent ? Dates.startOfDay(fromEvent.startTime)
       : (presetDate || DayView.getFocus());
 
-    timeInput.value = t ? t.time : fromEvent && !fromEvent.allDay ? eventTime(fromEvent) : '';
+    timeInput.value = from ? from.time : fromEvent && !fromEvent.allDay ? eventTime(fromEvent) : '';
     timeClear.classList.toggle('hidden', !timeInput.value);
-    setDuration(t ? t.duration : fromEvent ? fromEvent.duration : 0);
-    subs = t ? t.subtasks.map((s) => ({ ...s })) : [];
+    setDuration(from ? from.duration : fromEvent ? fromEvent.duration : 0);
+    subs = from ? from.subtasks.map((s) => ({ ...s })) : [];
     renderSubs();
     focusBox.checked = !!(t && t.focus);
     renderFocus();
@@ -611,6 +616,8 @@ const TaskDialog = (() => {
     } else {
       if (rule) Store.addSeries({ ...fields, start: iso, rule, end });
       else Store.addTask(iso, sectionId, text, fields);
+      if (savedHook) savedHook();
+      savedHook = null;
       if (anotherBox.checked) {
         // Keep section, date and importance; clear the text for the next one.
         textInput.value = '';
