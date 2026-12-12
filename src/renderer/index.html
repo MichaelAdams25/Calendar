@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' calendar-art:">
+  <title>Calendar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="clock-bar">
+    <div class="header-left">
+      <div class="clock">
+        <div class="clock-time" id="clock-time">--:--:--</div>
+        <div class="clock-date" id="clock-date"></div>
+        <div class="clock-zone" id="clock-zone"></div>
+      </div>
+      <button id="open-create-task" class="create-task-btn" title="Create a task (N)"><span class="plus">+</span><span>Create<span class="label-long"> Task</span></span></button>
+    </div>
+    <div class="header-actions">
+      <button id="open-google" class="header-btn google-btn"><span class="status-dot"></span>Google</button>
+      <button id="open-art" class="header-btn" title="Background artwork">Artwork</button>
+      <button id="open-sections" class="header-btn" title="Rename, add or recolour to-do sections">Sections</button>
+      <div class="view-toggle" role="tablist">
+        <button id="show-day" class="active" role="tab">Days</button>
+        <button id="show-month" role="tab">Month</button>
+        <button id="show-year" role="tab">Year</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Default view: day carousel -->
+    <section id="day-view" class="view">
+      <!-- Background artwork (crossfades as the focused day changes) -->
+      <div id="art-layer" class="art-layer off" aria-hidden="true">
+        <div class="art-slide"></div>
+        <div class="art-slide"></div>
+      </div>
+      <div class="view-nav">
+        <button id="day-prev" class="nav-btn" title="Previous day (Left arrow)">&#8249;</button>
+        <h1 id="day-label"></h1>
+        <button id="day-next" class="nav-btn" title="Next day (Right arrow)">&#8250;</button>
+        <button id="day-today" class="today-btn">Today</button>
+      </div>
+      <div class="carousel" id="carousel"></div>
+    </section>
+
+    <!-- Secondary view: month grid -->
+    <section id="month-view" class="view hidden">
+      <div class="view-nav">
+        <button id="prev-month" class="nav-btn" title="Previous month">&#8249;</button>
+        <h1 id="month-label"></h1>
+        <button id="next-month" class="nav-btn" title="Next month">&#8250;</button>
+        <button id="today-btn" class="today-btn">Today</button>
+      </div>
+      <div class="weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <!-- Year view: all twelve months -->
+    <section id="year-view" class="view hidden">
+      <div class="view-nav">
+        <button id="prev-year" class="nav-btn" title="Previous year (Left arrow)">&#8249;</button>
+        <h1 id="year-label"></h1>
+        <button id="next-year" class="nav-btn" title="Next year (Right arrow)">&#8250;</button>
+        <div class="year-legend" aria-hidden="true">
+          <span><i class="lg-today"></i>Today</span>
+          <span><i class="lg-holiday"></i>Holiday</span>
+          <span><i class="lg-dot"></i>To-dos</span>
+          <span><i class="lg-event"></i>Events</span>
+          <span><i class="lg-imp"></i>Tint = most important to-do</span>
+        </div>
+        <button id="this-year" class="today-btn">This year</button>
+      </div>
+      <div class="year-grid" id="year-grid"></div>
+    </section>
+  </main>
+
+  <!-- Sections window -->
+  <div id="sections-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sections-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="sections-title">Sections</h2>
+        <button id="sections-close" class="icon-btn" title="Close (Esc)">&times;</button>
+      </header>
+      <p class="modal-hint">Edit a name to rename it. Click a colour dot to pick a colour, or leave it on Automatic for the green&ndash;blue shades.</p>
+      <ul id="sections-list" class="sections-list"></ul>
+      <form id="section-add-form" class="section-add">
+        <button type="button" id="section-add-color" class="section-swatch" aria-label="Colour for the new section"></button>
+        <input id="section-add-input" placeholder="New section name" maxlength="40" aria-label="New section name">
+        <button type="submit">Add section</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / edit task window -->
+  <div id="task-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
+    <form id="task-form" class="modal-card task-card" novalidate autocomplete="off">
+      <header class="modal-head">
+        <h2 id="task-dialog-title">Create task</h2>
+        <button type="button" id="task-close" class="icon-btn" title="Close (Esc)">&times;</button>
+      </header>
+      <div id="task-origin" class="origin-box hidden"></div>
+
+      <div class="field">
+        <span class="field-label" id="task-section-label">Section</span>
+        <div id="task-sections" class="pill-group" role="radiogroup" aria-labelledby="task-section-label"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="task-text">Task</label>
+        <input id="task-text" class="text-input" maxlength="300" placeholder="What needs doing?">
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="task-notes">Description <span class="optional">optional</span></label>
+        <textarea id="task-notes" class="text-input" rows="3" maxlength="2000" placeholder="Details, steps, links..."></textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Date</span>
+        <div id="task-quick" class="quick-group"></div>
+        <div class="date-row">
+          <input type="date" id="task-date" class="text-input date-input" aria-label="Date">
+          <input type="time" id="task-time" class="text-input time-input" aria-label="Time (optional)" title="Time (optional)">
+          <button type="button" id="task-time-clear" class="g-btn small hidden" title="Remove the time">No time</button>
+          <button type="button" id="task-pick" class="g-btn small" aria-expanded="false">Pick on calendar</button>
+        </div>
+        <div id="task-date-summary" class="date-summary"></div>
+        <div id="task-picker" class="mini-cal hidden" aria-label="Choose a date"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="task-repeat">Repeat</label>
+        <select id="task-repeat" class="text-input select-input"></select>
+        <div id="task-repeat-custom" class="repeat-custom hidden">
+          <div class="inline-row">
+            <span>Every</span>
+            <input type="number" id="task-repeat-interval" class="text-input num-input" min="1" max="99" value="1" aria-label="Repeat interval">
+            <select id="task-repeat-unit" class="text-input select-input" aria-label="Repeat unit">
+              <option value="daily">day(s)</option>
+              <option value="weekly">week(s)</option>
+              <option value="monthly">month(s)</option>
+              <option value="yearly">year(s)</option>
+            </select>
+          </div>
+          <div id="task-repeat-weekdays" class="weekday-group" aria-label="Repeat on"></div>
+        </div>
+        <div id="task-repeat-end" class="inline-row repeat-end hidden">
+          <span>Ends</span>
+          <select id="task-end-type" class="text-input select-input" aria-label="Repeat ends">
+            <option value="never">Never</option>
+            <option value="until">On date</option>
+            <option value="count">After a number of times</option>
+          </select>
+          <input type="date" id="task-end-until" class="text-input date-input hidden" aria-label="Last date">
+          <input type="number" id="task-end-count" class="text-input num-input hidden" min="1" max="999" value="10" aria-label="Number of times">
+          <span id="task-end-count-label" class="hidden">times</span>
+        </div>
+        <div id="task-repeat-summary" class="date-summary"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Reminders <span class="optional">pick any number</span></span>
+        <div id="task-reminders" class="quick-group reminder-group"></div>
+        <div class="inline-row">
+          <span>Custom:</span>
+          <input type="number" id="task-rem-amount" class="text-input num-input" min="1" max="999" value="2" aria-label="Custom reminder amount">
+          <select id="task-rem-unit" class="text-input select-input" aria-label="Custom reminder unit"></select>
+          <span>before</span>
+          <button type="button" id="task-rem-add" class="g-btn small">Add</button>
+        </div>
+        <div id="task-rem-chips" class="chip-row"></div>
+        <div id="task-rem-hint" class="g-hint"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="task-importance-label">Importance</span>
+        <div id="task-importance" class="pill-group" role="radiogroup" aria-labelledby="task-importance-label"></div>
+      </div>
+
+      <div id="task-scope" class="scope-box hidden" role="radiogroup" aria-label="Apply changes to">
+        <span class="field-label">This is a repeating to-do. Apply changes to:</span>
+        <label><input type="radio" name="task-scope" value="one" checked> Only this one (<span id="task-scope-date"></span>)</label>
+        <label><input type="radio" name="task-scope" value="all"> All occurrences</label>
+      </div>
+
+      <div id="task-error" class="g-error hidden" role="alert"></div>
+
+      <footer class="task-actions">
+        <button type="button" id="task-delete" class="g-btn danger hidden">Delete</button>
+        <label class="another" id="task-another-wrap"><input type="checkbox" id="task-another"> Add another after this</label>
+        <span class="task-flash" id="task-flash" aria-live="polite"></span>
+        <button type="button" id="task-cancel" class="g-btn">Cancel</button>
+        <button type="submit" id="task-submit" class="g-btn primary" title="Ctrl+Enter">Create task</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Artwork window -->
+  <div id="art-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="art-title">
+    <div class="modal-card art-card">
+      <header class="modal-head">
+        <h2 id="art-title">Background artwork</h2>
+        <button id="art-close" class="icon-btn" title="Close (Esc)">&times;</button>
+      </header>
+      <label class="art-toggle"><input type="checkbox" id="art-enabled"> Show artwork behind the day cards</label>
+      <label class="art-strength-row">
+        <span>Subtle</span>
+        <input type="range" id="art-strength" min="0" max="100" step="1" aria-label="How visible the artwork is">
+        <span>Strong</span>
+      </label>
+      <p id="art-count" class="g-text"></p>
+      <div id="art-thumbs" class="art-thumbs"></div>
+      <div class="g-actions">
+        <button id="art-open-folder" class="g-btn primary">Open artwork folder</button>
+        <button id="art-refresh" class="g-btn">Refresh</button>
+      </div>
+      <p class="g-hint">Folder: <span id="art-folder" class="art-path"></span></p>
+      <p class="g-hint">Add PNG, JPG, WebP, GIF, AVIF or SVG pictures; wide landscape ones (around 1920&times;1080) look best. New pictures show up automatically. The &ldquo;placeholder&rdquo; pictures are examples you can delete.</p>
+    </div>
+  </div>
+
+  <!-- Google Calendar window -->
+  <div id="google-dialog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="google-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="google-title">Google Calendar</h2>
+        <button id="google-close" class="icon-btn" title="Close (Esc)">&times;</button>
+      </header>
+      <div id="google-body" class="google-body"></div>
+    </div>
+  </div>
+
+  <!-- In-app reminder pop-ups -->
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <script src="dates.js"></script>
+  <script src="holidays.js"></script>
+  <script src="recurrence.js"></script>
+  <script src="store.js"></script>
+  <script src="gcal.js"></script>
+  <script src="googleDialog.js"></script>
+  <script src="dayTheme.js"></script>
+  <script src="todos.js"></script>
+  <script src="colorPicker.js"></script>
+  <script src="sectionsDialog.js"></script>
+  <script src="taskDialog.js"></script>
+  <script src="reminders.js"></script>
+  <script src="art.js"></script>
+  <script src="googlePush.js"></script>
+  <script src="dayView.js"></script>
+  <script src="monthView.js"></script>
+  <script src="yearView.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

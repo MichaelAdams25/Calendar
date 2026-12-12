@@ -1,0 +1,581 @@
+// Create / edit task window.
+//   TaskDialog.open()                      - new task (date = the day in focus)
+//   TaskDialog.open({ date, sectionId })   - new task with presets
+//   TaskDialog.open({ taskId })            - edit an existing task (also moves it to another day)
+
+const TaskDialog = (() => {
+  const $ = (id) => document.getElementById(id);
+  const modal = $('task-dialog');
+  const form = $('task-form');
+  const title = $('task-dialog-title');
+  const sectionsBox = $('task-sections');
+  const textInput = $('task-text');
+  const notesInput = $('task-notes');
+  const quickBox = $('task-quick');
+  const dateInput = $('task-date');
+  const pickBtn = $('task-pick');
+  const summary = $('task-date-summary');
+  const picker = $('task-picker');
+  const importanceBox = $('task-importance');
+  const errorBox = $('task-error');
+  const deleteBtn = $('task-delete');
+  const anotherWrap = $('task-another-wrap');
+  const anotherBox = $('task-another');
+  const flash = $('task-flash');
+  const submitBtn = $('task-submit');
+  const timeInput = $('task-time');
+  const timeClear = $('task-time-clear');
+  const repeatSelect = $('task-repeat');
+  const repeatCustom = $('task-repeat-custom');
+  const repeatInterval = $('task-repeat-interval');
+  const repeatUnit = $('task-repeat-unit');
+  const repeatWeekdays = $('task-repeat-weekdays');
+  const repeatEndRow = $('task-repeat-end');
+  const endType = $('task-end-type');
+  const endUntil = $('task-end-until');
+  const endCount = $('task-end-count');
+  const endCountLabel = $('task-end-count-label');
+  const repeatSummary = $('task-repeat-summary');
+  const remBox = $('task-reminders');
+  const remAmount = $('task-rem-amount');
+  const remUnit = $('task-rem-unit');
+  const remChips = $('task-rem-chips');
+  const remHint = $('task-rem-hint');
+  const scopeBox = $('task-scope');
+
+  const QUICK_DAYS = [0, 1, 3, 5, 7];
+  const fireFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const timeOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+  const longFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+
+  // Form state
+  let editingId = null;
+  let sectionId = null;
+  let importance = 'none';
+  let date = Dates.startOfDay(new Date());
+  let pickerMonth = Dates.firstOfMonth(date);
+  let flashTimer = null;
+  let editing = null;          // snapshot of the task being edited (occurrences include seriesId)
+  let repeatPreset = 'none';   // id from Recurrence.presets()
+  let customRule = null;       // { freq, interval, weekdays } for "Custom..."
+  let reminders = new Set();   // minutes before
+  let scope = 'one';           // editing a repeating to-do: 'one' | 'all'
+  let repeatTouched = false;   // the user changed Repeat by hand in this form
+  let autoYearly = false;      // Repeat was switched to yearly because of the section
+  let fromEvent = null;        // the Google event being turned into a to-do (see Store.adoptEvent)
+
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  const isOpen = () => !modal.classList.contains('hidden');
+
+  // ---- Pills (section + importance) ----
+
+  function pill(label, color, selected, onPick) {
+    const b = make('button', `pill${selected ? ' selected' : ''}`);
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(selected));
+    b.style.setProperty('--pill-color', color);
+    b.append(make('span', 'pill-dot'), make('span', null, label));
+    b.addEventListener('click', onPick);
+    return b;
+  }
+
+  function renderSections() {
+    const secs = Store.sections();
+    if (!secs.some((s) => s.id === sectionId)) sectionId = secs[0] && secs[0].id;
+    sectionsBox.replaceChildren(...secs.map((s) =>
+      pill(s.name, Store.sectionColor(s), s.id === sectionId, () => pickSection(s))));
+  }
+
+  // Anniversaries and birthdays come round every year, so picking such a section
+  // on a new task switches Repeat to yearly (unless Repeat was set by hand).
+  const YEARLY_SECTION = /anniversar|birthday/i;
+  function pickSection(s) {
+    sectionId = s.id;
+    if (!editing && !repeatTouched) {
+      if (YEARLY_SECTION.test(s.name) && repeatPreset === 'none') { repeatPreset = 'yearly'; autoYearly = true; }
+      else if (!YEARLY_SECTION.test(s.name) && autoYearly) { repeatPreset = 'none'; autoYearly = false; }
+      renderRepeat();
+      renderReminders();
+    }
+    renderSections();
+  }
+
+  function renderImportance() {
+    importanceBox.replaceChildren(...DayTheme.levels.map((l) =>
+      pill(l.label, l.color, l.id === importance, () => { importance = l.id; renderImportance(); })));
+  }
+
+  // ---- Date ----
+
+  function setDate(d) {
+    date = Dates.startOfDay(d);
+    dateInput.value = Dates.iso(date);
+    renderQuick();
+    renderSummary();
+    renderRepeat();
+    renderReminders();
+    if (!picker.classList.contains('hidden')) renderPicker();
+  }
+
+  // ---- Repeat ----
+
+  const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const repeatLocked = () => !!(editing && editing.recurring && scope === 'one');
+
+  function currentRule() {
+    if (repeatPreset === 'none') return null;
+    if (repeatPreset !== 'custom') return Recurrence.presets(date).find((p) => p.id === repeatPreset).rule;
+    const rule = { freq: repeatUnit.value, interval: Math.min(99, Math.max(1, parseInt(repeatInterval.value, 10) || 1)) };
+    if (rule.freq === 'weekly') rule.weekdays = (customRule && customRule.weekdays && customRule.weekdays.length) ? customRule.weekdays : [date.getDay()];
+    return rule;
+  }
+
+  function currentEnd() {
+    if (endType.value === 'until') return { type: 'until', until: endUntil.value };
+    if (endType.value === 'count') return { type: 'count', count: Math.min(999, Math.max(1, parseInt(endCount.value, 10) || 1)) };
+    return { type: 'never' };
+  }
+
+  function renderRepeat() {
+    const presets = Recurrence.presets(date);
+    repeatSelect.replaceChildren(...presets.map((p) => {
+      const o = make('option', null, p.label);
+      o.value = p.id;
+      return o;
+    }));
+    repeatSelect.value = repeatPreset;
+
+    const custom = repeatPreset === 'custom';
+    repeatCustom.classList.toggle('hidden', !custom);
+    if (custom) {
+      if (!customRule) customRule = { freq: 'weekly', interval: 1, weekdays: [date.getDay()] };
+      repeatUnit.value = customRule.freq;
+      repeatInterval.value = customRule.interval;
+      repeatWeekdays.classList.toggle('hidden', customRule.freq !== 'weekly');
+      const chosen = customRule.weekdays && customRule.weekdays.length ? customRule.weekdays : [date.getDay()];
+      repeatWeekdays.replaceChildren(...WEEKDAY_LETTERS.map((letter, w) => {
+        const b = make('button', `weekday${chosen.includes(w) ? ' selected' : ''}`, letter);
+        b.type = 'button';
+        b.title = new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(Dates.addDays(date, w - date.getDay()));
+        b.setAttribute('aria-pressed', String(chosen.includes(w)));
+        b.addEventListener('click', () => {
+          const set = new Set(chosen);
+          if (set.has(w) && set.size > 1) set.delete(w); else set.add(w);
+          customRule.weekdays = [...set].sort();
+          renderRepeat();
+        });
+        return b;
+      }));
+    }
+
+    const repeating = repeatPreset !== 'none';
+    repeatEndRow.classList.toggle('hidden', !repeating);
+    endUntil.classList.toggle('hidden', endType.value !== 'until');
+    endCount.classList.toggle('hidden', endType.value !== 'count');
+    endCountLabel.classList.toggle('hidden', endType.value !== 'count');
+    if (endType.value === 'until' && !endUntil.value) endUntil.value = Dates.iso(Dates.addDays(date, 30));
+
+    const locked = repeatLocked();
+    for (const el of [repeatSelect, repeatInterval, repeatUnit, endType, endUntil, endCount]) el.disabled = locked;
+    for (const b of repeatWeekdays.querySelectorAll('button')) b.disabled = locked;
+
+    repeatSummary.textContent = locked
+      ? 'Repeat settings can only be changed for all occurrences.'
+      : repeating ? `${Recurrence.describe(currentRule(), currentEnd(), Dates.iso(date))}, starting ${longFmt.format(date)}` : '';
+  }
+
+  // Update just the summary line (while typing in a number box, so it keeps focus).
+  function renderRepeatSummaryOnly() {
+    if (repeatPreset === 'none' || repeatLocked()) return;
+    repeatSummary.textContent = `${Recurrence.describe(currentRule(), currentEnd(), Dates.iso(date))}, starting ${longFmt.format(date)}`;
+  }
+
+  // ---- Reminders ----
+
+  function renderReminders() {
+    const optionMinutes = Reminders.OPTIONS.map((o) => o.minutes);
+    remBox.replaceChildren(...Reminders.OPTIONS.map((o) => {
+      const on = reminders.has(o.minutes);
+      const b = make('button', `quick reminder${on ? ' selected' : ''}`);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(on));
+      b.append(make('span', 'quick-main', o.label), make('span', 'quick-sub', o.minutes ? 'before' : 'of task'));
+      b.addEventListener('click', () => { if (on) reminders.delete(o.minutes); else reminders.add(o.minutes); renderReminders(); });
+      return b;
+    }));
+
+    remChips.replaceChildren(...[...reminders].filter((m) => !optionMinutes.includes(m)).sort((a, b) => a - b).map((m) => {
+      const chip = make('span', 'chip', Reminders.label(m));
+      const x = make('button', 'chip-x', '×');
+      x.type = 'button';
+      x.title = 'Remove this reminder';
+      x.addEventListener('click', () => { reminders.delete(m); renderReminders(); });
+      chip.append(x);
+      return chip;
+    }));
+
+    // Show exactly when each reminder will go off (for the chosen date).
+    const iso = Dates.iso(date);
+    const base = timeInput.value
+      ? `Counting back from ${timeOnly.format(Reminders.dueAt(iso, timeInput.value))}.`
+      : `No time set, so reminders count back from ${timeOnly.format(Reminders.dueAt(iso, ''))} on the day.`;
+    if (!reminders.size) { remHint.textContent = base; return; }
+    const now = Date.now();
+    const times = [...reminders].sort((a, b) => b - a).map((m) => {
+      const at = Reminders.dueAt(iso, timeInput.value).getTime() - m * 60000;
+      return `${fireFmt.format(at)}${at < now ? ' (already passed)' : ''}`;
+    });
+    remHint.textContent = `${base} You'll be reminded: ${times.join('; ')}${repeatPreset !== 'none' ? ', and the same way for each repeat' : ''}.`;
+  }
+
+  function addCustomReminder() {
+    const amount = parseInt(remAmount.value, 10);
+    const unit = Reminders.UNITS.find((u) => u.id === remUnit.value);
+    if (!amount || amount < 1 || !unit) { showError('Enter how long before the task the reminder should go off.'); return; }
+    const minutes = amount * unit.minutes;
+    if (minutes > 365 * 1440) { showError('Reminders can be at most a year before the task.'); return; }
+    reminders.add(minutes);
+    errorBox.classList.add('hidden');
+    renderReminders();
+  }
+
+  function renderQuick() {
+    const today = Dates.startOfDay(new Date());
+    quickBox.replaceChildren(...QUICK_DAYS.map((n) => {
+      const d = Dates.addDays(today, n);
+      const b = make('button', `quick${Dates.sameDay(d, date) ? ' selected' : ''}`);
+      b.type = 'button';
+      b.append(make('span', 'quick-main', n === 0 ? 'Today' : `+${n} day${n === 1 ? '' : 's'}`), make('span', 'quick-sub', shortWeekday.format(d)));
+      b.title = longFmt.format(d);
+      b.addEventListener('click', () => setDate(d));
+      return b;
+    }));
+  }
+
+  // "Friday, December 11, 2026 · Tomorrow · Christmas Day · 2 to-dos already"
+  function renderSummary() {
+    const today = Dates.startOfDay(new Date());
+    const bits = [longFmt.format(date), Dates.relativeLabel(date, today)];
+    for (const h of Holidays.forDate(date)) bits.push(Holidays.label(h));
+    const existing = Store.tasksFor(Dates.iso(date)).filter((t) => t.id !== editingId);
+    if (existing.length) bits.push(`${existing.length} to-do${existing.length === 1 ? '' : 's'} already`);
+    const events = GCal.eventsFor(date).length;
+    if (events) bits.push(`${events} calendar event${events === 1 ? '' : 's'}`);
+    summary.textContent = bits.join(' · ');
+    summary.classList.toggle('past', date < today);
+  }
+
+  // ---- Pop-out month calendar ----
+
+  function togglePicker(show = picker.classList.contains('hidden')) {
+    picker.classList.toggle('hidden', !show);
+    pickBtn.setAttribute('aria-expanded', String(show));
+    pickBtn.textContent = show ? 'Hide calendar' : 'Pick on calendar';
+    if (show) { pickerMonth = Dates.firstOfMonth(date); renderPicker(); positionPicker(); }
+  }
+
+  // Float the calendar next to its button, kept inside the window.
+  function positionPicker() {
+    if (picker.classList.contains('hidden')) return;
+    const btn = pickBtn.getBoundingClientRect();
+    const box = picker.getBoundingClientRect();
+    const margin = 8;
+    let left = btn.right + margin;                         // prefer: to the right of the button
+    let top = btn.top - 40;
+    if (left + box.width > window.innerWidth - margin) {   // no room: below the button instead
+      left = Math.min(btn.left, window.innerWidth - box.width - margin);
+      top = btn.bottom + margin;
+    }
+    top = Math.max(margin, Math.min(top, window.innerHeight - box.height - margin));
+    picker.style.left = `${Math.max(margin, left)}px`;
+    picker.style.top = `${top}px`;
+  }
+
+  function renderPicker() {
+    const today = Dates.startOfDay(new Date());
+    picker.replaceChildren();
+
+    const nav = make('div', 'mini-nav');
+    const prev = make('button', 'nav-btn', '‹');
+    prev.type = 'button';
+    prev.title = 'Previous month';
+    prev.addEventListener('click', () => { pickerMonth = new Date(pickerMonth.getFullYear(), pickerMonth.getMonth() - 1, 1); renderPicker(); });
+    const next = make('button', 'nav-btn', '›');
+    next.type = 'button';
+    next.title = 'Next month';
+    next.addEventListener('click', () => { pickerMonth = new Date(pickerMonth.getFullYear(), pickerMonth.getMonth() + 1, 1); renderPicker(); });
+    nav.append(prev, make('span', 'mini-month', monthFmt.format(pickerMonth)), next);
+    picker.append(nav);
+
+    const grid = make('div', 'mini-grid');
+    for (const w of ['S', 'M', 'T', 'W', 'T', 'F', 'S']) grid.append(make('span', 'mini-wd', w));
+    const start = Dates.addDays(pickerMonth, -pickerMonth.getDay());
+    for (let i = 0; i < 42; i++) {
+      const d = Dates.addDays(start, i);
+      const b = make('button', 'mini-day', String(d.getDate()));
+      b.type = 'button';
+      if (d.getMonth() !== pickerMonth.getMonth()) b.classList.add('other');
+      if (Dates.sameDay(d, today)) b.classList.add('today');
+      if (Dates.sameDay(d, date)) b.classList.add('selected');
+      if (d < today) b.classList.add('past');
+      const holidays = Holidays.forDate(d);
+      if (holidays.some((h) => h.type === 'federal')) b.classList.add('holiday');
+      const tasks = Store.tasksFor(Dates.iso(d)).filter((t) => !t.done);
+      if (tasks.length) {
+        b.classList.add('has-tasks');
+        b.style.setProperty('--dot', DayTheme.resolve(d));
+      }
+      b.title = [longFmt.format(d), ...holidays.map(Holidays.label), tasks.length ? `${tasks.length} open to-do${tasks.length === 1 ? '' : 's'}` : ''].filter(Boolean).join('\n');
+      b.addEventListener('click', () => { setDate(d); togglePicker(false); });
+      grid.append(b);
+    }
+    picker.append(grid);
+  }
+
+  // ---- Open / close ----
+
+  function open({ taskId = null, date: presetDate = null, sectionId: presetSection = null, event = null } = {}) {
+    const t = taskId ? Store.task(taskId) : null;
+    editingId = t ? t.id : null;
+    editing = t ? { ...t } : null;
+    fromEvent = !t && event ? event : null;
+    const series = t && t.recurring ? Store.series(t.seriesId) : null;
+
+    title.textContent = fromEvent ? 'Edit Google event as a to-do'
+      : t ? (t.recurring ? 'Edit repeating task' : 'Edit task') : 'Create task';
+    submitBtn.textContent = fromEvent ? 'Save as to-do' : t ? 'Save changes' : 'Create task';
+    deleteBtn.classList.toggle('hidden', !t);
+    anotherWrap.classList.toggle('hidden', !!t || !!fromEvent);
+    renderOrigin(t);
+    errorBox.classList.add('hidden');
+    flash.textContent = '';
+
+    textInput.value = t ? t.text : fromEvent ? fromEvent.title : '';
+    notesInput.value = t ? t.notes : fromEvent ? eventNotes(fromEvent) : '';
+    importance = t ? t.importance : 'none';
+    sectionId = t ? t.sectionId : (presetSection || sectionId);
+    const d = t ? new Date(`${t.date}T00:00:00`)
+      : fromEvent ? Dates.startOfDay(fromEvent.startTime)
+      : (presetDate || DayView.getFocus());
+
+    timeInput.value = t ? t.time : fromEvent && !fromEvent.allDay ? eventTime(fromEvent) : '';
+    timeClear.classList.toggle('hidden', !timeInput.value);
+    reminders = new Set(t ? t.reminders : []);
+    scope = 'one';
+    repeatTouched = false;
+    autoYearly = false;
+    for (const r of scopeBox.querySelectorAll('input')) r.checked = r.value === 'one';
+    scopeBox.classList.toggle('hidden', !series);
+    if (series) $('task-scope-date').textContent = longFmt.format(d);
+
+    customRule = series ? { ...series.rule } : null;
+    repeatPreset = series ? Recurrence.presetFor(series.rule, d) : 'none';
+    const end = series ? series.end : { type: 'never' };
+    endType.value = end.type;
+    endUntil.value = end.type === 'until' ? end.until : '';
+    endCount.value = end.type === 'count' ? end.count : 10;
+
+    renderSections();
+    renderImportance();
+    setDate(d);
+    togglePicker(false);
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => textInput.focus());
+  }
+
+  function close() {
+    modal.classList.add('hidden');
+    togglePicker(false);
+    editingId = null;
+    editing = null;
+    fromEvent = null;
+  }
+
+  // ---- Google events -> to-dos ----
+
+  const originBox = $('task-origin');
+  const pad = (n) => String(n).padStart(2, '0');
+  const eventTime = (ev) => `${pad(ev.startTime.getHours())}:${pad(ev.startTime.getMinutes())}`;
+
+  // Google descriptions can contain simple HTML; keep the text, location on top.
+  function eventNotes(ev) {
+    const text = (ev.description || '')
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/\n{3,}/g, '\n\n').trim();
+    return [ev.location ? `Where: ${ev.location}` : '', text].filter(Boolean).join('\n\n');
+  }
+
+  function renderOrigin(t) {
+    let msg = '';
+    if (fromEvent) {
+      msg = `From your Google calendar "${fromEvent.calendarName || 'Google'}". Saving makes it a to-do you can edit freely. `
+        + 'The original stays unchanged in Google Calendar (the app can\u2019t edit your Google events) and is hidden here so it doesn\u2019t show twice. '
+        + 'Deleting the to-do brings it back.';
+      if (fromEvent.seriesId) msg += ' It repeats in Google: set Repeat below to repeat it here too (that hides all its Google repeats).';
+    } else if (t && t.origin) {
+      msg = 'Made from a Google Calendar event. The original is hidden here and isn\u2019t sent back to Google; deleting this to-do shows it again.';
+    }
+    originBox.textContent = msg;
+    originBox.classList.toggle('hidden', !msg);
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+
+  function submit() {
+    const text = textInput.value.trim();
+    if (!text) { showError('Give the task a name.'); textInput.focus(); return; }
+    if (!sectionId) { showError('Choose a section.'); return; }
+    if (Number.isNaN(date.getTime())) { showError('Choose a valid date.'); return; }
+    errorBox.classList.add('hidden');
+
+    const iso = Dates.iso(date);
+    const fields = { text, notes: notesInput.value, importance, sectionId, time: timeInput.value, reminders: [...reminders] };
+    const rule = repeatLocked() ? null : currentRule();
+    const end = currentEnd();
+    if (rule && end.type === 'until' && (!end.until || end.until < iso)) {
+      showError('The repeat end date must be on or after the start date.');
+      return;
+    }
+
+    if (editing && editing.recurring) {
+      const occId = editing.id;
+      if (scope === 'one') {
+        const sameSlot = iso === editing.date && sectionId === editing.sectionId && fields.time === editing.time
+          && JSON.stringify([...reminders].sort((a, b) => a - b)) === JSON.stringify(editing.reminders);
+        if (sameSlot) Store.updateTask(occId, { text, notes: fields.notes, importance });
+        else Store.detachOccurrence(occId, { ...fields, date: iso }); // becomes its own to-do
+      } else if (!rule) {
+        if (!window.confirm(`Stop repeating "${text}"? A single to-do stays on ${longFmt.format(date)} and the other occurrences are removed.`)) return;
+        Store.replaceSeriesWithTask(editing.seriesId, iso, fields);
+      } else {
+        // Moving this occurrence moves the whole series by the same number of days.
+        const s = Store.series(editing.seriesId);
+        const shift = Dates.diffDays(Recurrence.parse(editing.date), date);
+        Store.updateSeries(editing.seriesId, { ...fields, rule, end, start: Dates.iso(Dates.addDays(Recurrence.parse(s.start), shift)) });
+      }
+      close();
+    } else if (editingId) {
+      if (rule) Store.replaceTaskWithSeries(editingId, { ...fields, start: iso, rule, end });
+      else Store.updateTask(editingId, { ...fields, date: iso });
+      close();
+    } else if (fromEvent) {
+      Store.adoptEvent(fromEvent, iso, fields, rule ? { start: iso, rule, end } : null);
+      close();
+    } else {
+      if (rule) Store.addSeries({ ...fields, start: iso, rule, end });
+      else Store.addTask(iso, sectionId, text, fields);
+      if (anotherBox.checked) {
+        // Keep section, date and importance; clear the text for the next one.
+        textInput.value = '';
+        notesInput.value = '';
+        renderSummary();
+        flash.textContent = `Added "${text.length > 30 ? `${text.slice(0, 30)}…` : text}"`;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => { flash.textContent = ''; }, 2500);
+        textInput.focus();
+        return;
+      }
+      close();
+    }
+    // Show the day the task landed on.
+    DayView.setFocus(date);
+  }
+
+  function init() {
+    $('open-create-task').addEventListener('click', () => open());
+    $('task-close').addEventListener('click', close);
+    $('task-cancel').addEventListener('click', close);
+    modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!picker.classList.contains('hidden')) togglePicker(false);
+        else close();
+      }
+    });
+
+    dateInput.addEventListener('change', () => {
+      if (dateInput.value) setDate(new Date(`${dateInput.value}T00:00:00`));
+    });
+    pickBtn.addEventListener('click', () => togglePicker());
+    window.addEventListener('resize', positionPicker);
+    form.addEventListener('scroll', positionPicker);
+    // Clicking elsewhere in the form closes the pop-out calendar.
+    form.addEventListener('mousedown', (e) => {
+      if (!picker.classList.contains('hidden') && !picker.contains(e.target) && e.target !== pickBtn) togglePicker(false);
+    });
+    textInput.addEventListener('input', () => errorBox.classList.add('hidden'));
+
+    deleteBtn.addEventListener('click', () => {
+      const t = editingId && Store.task(editingId);
+      if (!t) return;
+      if (t.recurring && scope === 'all') {
+        if (window.confirm(`Delete "${t.text}" and all of its occurrences?`)) { Store.deleteSeries(t.seriesId); close(); }
+      } else if (window.confirm(t.recurring ? `Delete only the ${longFmt.format(Recurrence.parse(t.date))} occurrence of "${t.text}"?` : `Delete "${t.text}"?`)) {
+        Store.deleteTask(t.id);
+        close();
+      }
+    });
+
+    // Time
+    timeInput.addEventListener('input', () => { timeClear.classList.toggle('hidden', !timeInput.value); renderReminders(); });
+    timeClear.addEventListener('click', () => { timeInput.value = ''; timeClear.classList.add('hidden'); renderReminders(); });
+
+    // Repeat
+    repeatSelect.addEventListener('change', () => {
+      repeatPreset = repeatSelect.value;
+      repeatTouched = true;
+      autoYearly = false;
+      if (repeatPreset === 'custom' && !customRule) customRule = { freq: 'weekly', interval: 1, weekdays: [date.getDay()] };
+      renderRepeat();
+      renderReminders();
+    });
+    repeatInterval.addEventListener('input', () => { customRule.interval = parseInt(repeatInterval.value, 10) || 1; renderRepeatSummaryOnly(); });
+    repeatUnit.addEventListener('change', () => { customRule.freq = repeatUnit.value; renderRepeat(); });
+    endType.addEventListener('change', renderRepeat);
+    endUntil.addEventListener('change', renderRepeat);
+    endCount.addEventListener('input', renderRepeatSummaryOnly);
+
+    // Reminders
+    remUnit.replaceChildren(...Reminders.UNITS.map((u) => { const o = make('option', null, u.label); o.value = u.id; return o; }));
+    remUnit.value = 'days';
+    $('task-rem-add').addEventListener('click', addCustomReminder);
+    remAmount.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomReminder(); } });
+
+    // Scope for repeating to-dos
+    for (const r of scopeBox.querySelectorAll('input')) {
+      r.addEventListener('change', () => { if (r.checked) { scope = r.value; renderRepeat(); } });
+    }
+
+    // Sections renamed/added while the form is open.
+    Store.onChange(() => { if (isOpen()) { renderSections(); renderSummary(); } });
+
+    // "N" opens the form from anywhere (when not typing).
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) || isOpen() || document.querySelector('.modal:not(.hidden)')) return;
+      e.preventDefault();
+      open();
+    });
+  }
+
+  return { init, open, close, isOpen };
+})();

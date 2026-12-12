@@ -1,0 +1,37 @@
+// Safe bridge between the main process and the page.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('calendarApi', {
+  onClockResync: (callback) => ipcRenderer.on('clock:resync', () => callback()),
+
+  // To-dos and sections
+  loadData: () => ipcRenderer.invoke('data:load'),
+  saveData: (json) => ipcRenderer.invoke('data:save', json),
+
+  // Reminders and the tray
+  notify: (payload) => ipcRenderer.invoke('reminder:notify', payload),
+  onReminderOpen: (callback) => ipcRenderer.on('reminder:open', (_e, payload) => callback(payload)),
+  onCreateTask: (callback) => ipcRenderer.on('app:createTask', () => callback()),
+
+  // Background artwork (images in the "artwork" folder next to the app)
+  art: {
+    list: () => ipcRenderer.invoke('art:list'),
+    openFolder: () => ipcRenderer.invoke('art:openFolder'),
+    onChanged: (callback) => ipcRenderer.on('art:changed', (_e, payload) => callback(payload)),
+  },
+
+  // Google Calendar (read-only)
+  google: {
+    status: () => ipcRenderer.invoke('google:status'),
+    events: () => ipcRenderer.invoke('google:events'),
+    importClient: () => ipcRenderer.invoke('google:importClient'),
+    connect: () => ipcRenderer.invoke('google:connect'),
+    cancel: () => ipcRenderer.invoke('google:cancel'),
+    disconnect: () => ipcRenderer.invoke('google:disconnect'),
+    syncNow: () => ipcRenderer.invoke('google:syncNow'),
+    push: (payload) => ipcRenderer.invoke('google:push', payload),
+    removePushCalendar: (calendarId) => ipcRenderer.invoke('google:removePushCalendar', calendarId),
+    openLink: (which) => ipcRenderer.invoke('google:openLink', which),
+    onUpdate: (callback) => ipcRenderer.on('google:update', (_e, payload) => callback(payload)),
+  },
+});

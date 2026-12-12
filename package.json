@@ -1,0 +1,14 @@
+{
+  "name": "calendar-project",
+  "productName": "Calendar",
+  "version": "0.1.0",
+  "description": "Local desktop calendar for tracking to-dos and goals",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

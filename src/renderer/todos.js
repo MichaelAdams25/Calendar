@@ -1,0 +1,276 @@
+// To-do lists inside day cards.
+//   full    - the focused card: every section, with add / tick / edit / delete.
+//   compact - other cards: only sections that have to-dos, a short preview.
+
+const Todos = (() => {
+  let openAdd = null;   // { date: 'YYYY-MM-DD', sectionId } while an add box is open
+  let uiVersion = 0;    // bumps when on-card UI state changes, so the card redraws
+  let pendingAdd = null; // the open add box, so its text isn't lost when switching
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  // Unfinished first, most important first, then oldest first.
+  function sortTasks(list) {
+    const rank = (t) => Store.IMPORTANCE.indexOf(t.importance);
+    return list.slice().sort((a, b) => (a.done - b.done) || (rank(b) - rank(a)) || (a.created - b.created));
+  }
+
+  function redraw() { uiVersion++; DayView.render(); }
+
+  function setOpenAdd(next) {
+    flushPendingAdd();
+    openAdd = next;
+    redraw();
+  }
+
+  // Save whatever is typed in an open add box before it disappears.
+  function flushPendingAdd() {
+    if (!pendingAdd) return;
+    const { input, iso, sectionId } = pendingAdd;
+    pendingAdd = null;
+    if (input.value.trim()) Store.addTask(iso, sectionId, input.value);
+  }
+
+  function renderBody(body, date, mode) {
+    body.replaceChildren();
+    body.classList.toggle('is-full', mode === 'full');
+    renderEvents(body, date, mode);
+    if (mode === 'full') renderFull(body, date);
+    else renderCompact(body, date);
+  }
+
+  // ---- Google Calendar events (read-only) ----
+
+  const EVENT_PREVIEW = 3;
+
+  function renderEvents(body, date, mode) {
+    const events = GCal.eventsFor(date);
+    if (!events.length) return;
+    const wrap = make('div', `card-events ${mode}`);
+    const shown = mode === 'full' ? events : events.slice(0, EVENT_PREVIEW);
+    for (const ev of shown) {
+      const row = make('div', 'card-event');
+      row.style.setProperty('--ev-color', ev.color);
+      row.title = [ev.title, ev.calendarName && `Calendar: ${ev.calendarName}`, ev.location && `Where: ${ev.location}`].filter(Boolean).join('\n');
+      row.append(make('span', 'ev-time', GCal.timeLabel(ev, date)), make('span', 'ev-title', ev.title));
+      if (mode === 'full') {
+        // Google events are read-only; editing turns one into a to-do you control.
+        const edit = make('button', 'ev-edit', '✎');
+        edit.title = 'Edit as a to-do (choose a section, importance, reminders…)';
+        edit.setAttribute('aria-label', `Edit "${ev.title}" as a to-do`);
+        edit.addEventListener('click', () => TaskDialog.open({ event: ev }));
+        row.append(edit);
+        row.addEventListener('dblclick', () => TaskDialog.open({ event: ev }));
+      }
+      wrap.append(row);
+    }
+    if (events.length > shown.length) wrap.append(make('div', 'mini-more', `+${events.length - shown.length} more events`));
+    body.append(wrap);
+  }
+
+  // ---- Focused card ----
+
+  function renderFull(body, date) {
+    const iso = Dates.iso(date);
+    const tasks = Store.tasksFor(iso);
+
+    for (const sec of Store.sections()) {
+      const secTasks = sortTasks(tasks.filter((t) => t.sectionId === sec.id));
+      const wrap = make('section', 'todo-section');
+      wrap.style.setProperty('--sec-color', Store.sectionColor(sec));
+
+      const head = make('header', 'todo-sec-head');
+      const name = make('span', 'sec-name', sec.name);
+      name.title = 'Double-click to rename';
+      name.addEventListener('dblclick', () => inlineEdit(name, sec.name, (v) => Store.renameSection(sec.id, v)));
+
+      const done = secTasks.filter((t) => t.done).length;
+      const count = make('span', 'sec-count', secTasks.length ? `${done}/${secTasks.length}` : '');
+
+      const add = make('button', 'sec-add', '+');
+      add.title = `Add a to-do to ${sec.name}`;
+      // mousedown (not click) so an open add box elsewhere keeps its focus until we've saved it.
+      add.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const isOpen = openAdd && openAdd.date === iso && openAdd.sectionId === sec.id;
+        setOpenAdd(isOpen ? null : { date: iso, sectionId: sec.id });
+      });
+
+      head.append(make('span', 'sec-dot'), name, count, add);
+      wrap.append(head);
+
+      if (secTasks.length) {
+        const ul = make('ul', 'todo-list');
+        for (const t of secTasks) ul.append(taskItem(t));
+        wrap.append(ul);
+      }
+      if (openAdd && openAdd.date === iso && openAdd.sectionId === sec.id) wrap.append(addBox(iso, sec));
+      body.append(wrap);
+    }
+
+    const links = make('div', 'card-links');
+    const detailed = make('button', 'manage-sections', 'New task with details');
+    detailed.addEventListener('click', () => TaskDialog.open({ date }));
+    const manage = make('button', 'manage-sections', 'Edit sections');
+    manage.addEventListener('click', () => SectionsDialog.open());
+    links.append(detailed, manage);
+    body.append(links);
+  }
+
+  function taskItem(t) {
+    const li = make('li', `todo${t.done ? ' done' : ''}`);
+
+    const cb = make('input');
+    cb.type = 'checkbox';
+    cb.checked = t.done;
+    cb.title = t.done ? 'Mark as not done' : 'Mark as done';
+    cb.addEventListener('change', () => Store.updateTask(t.id, { done: cb.checked }));
+
+    const main = make('div', 'todo-main');
+    const line = make('div', 'todo-line');
+    if (t.time) line.append(make('span', 'todo-time', timeFmt.format(Reminders.dueAt(t.date, t.time))));
+    const text = make('span', 'todo-text', t.text);
+    text.title = t.recurring ? 'Double-click to rename this occurrence' : 'Double-click to rename';
+    text.addEventListener('dblclick', () => inlineEdit(text, t.text, (v) => Store.updateTask(t.id, { text: v })));
+    line.append(text);
+    if (t.recurring) {
+      const s = Store.series(t.seriesId);
+      const icon = make('span', 'icon icon-repeat todo-mark');
+      icon.title = s ? `Repeats: ${Recurrence.describe(s.rule, s.end, s.start)}` : 'Repeats';
+      line.append(icon);
+    }
+    if (t.reminders.length) {
+      const icon = make('span', 'icon icon-bell todo-mark');
+      icon.title = `Reminders: ${t.reminders.map(Reminders.label).join(', ')}`;
+      line.append(icon);
+    }
+    main.append(line);
+    if (t.notes) {
+      const notes = make('div', 'todo-notes', t.notes);
+      notes.title = t.notes;
+      main.append(notes);
+    }
+
+    // Importance dot: click to step through None > Low > Medium > High > Critical.
+    const level = DayTheme.level(t.importance);
+    const imp = make('button', `todo-imp imp-${level.id}`);
+    imp.style.setProperty('--imp-color', level.color);
+    imp.title = `Importance: ${level.label} (click to change)`;
+    imp.setAttribute('aria-label', imp.title);
+    imp.addEventListener('click', () => {
+      const ids = Store.IMPORTANCE;
+      Store.updateTask(t.id, { importance: ids[(ids.indexOf(t.importance) + 1) % ids.length] });
+    });
+
+    const edit = make('button', 'todo-edit', '✎');
+    edit.title = 'Edit details, date or importance';
+    edit.addEventListener('click', () => TaskDialog.open({ taskId: t.id }));
+
+    const del = make('button', 'todo-del', '×');
+    del.title = t.recurring ? 'Delete this occurrence (use the pencil to delete them all)' : 'Delete to-do';
+    del.addEventListener('click', () => Store.deleteTask(t.id));
+
+    li.append(cb, main, imp, edit, del);
+    return li;
+  }
+
+  function addBox(iso, sec) {
+    const input = make('input', 'todo-add-input');
+    input.placeholder = `New ${sec.name} to-do, then Enter`;
+    input.maxLength = 300;
+    pendingAdd = { input, iso, sectionId: sec.id };
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        // Add it and keep the box open for the next one.
+        const text = input.value;
+        pendingAdd = null;
+        if (text.trim()) Store.addTask(iso, sec.id, text);
+        else setOpenAdd(null);
+      } else if (e.key === 'Escape') {
+        pendingAdd = null;
+        setOpenAdd(null);
+      }
+    });
+    // Leaving an empty box closes it on the next redraw; typed text is kept until Enter/Escape.
+    input.addEventListener('blur', () => {
+      if (!input.value.trim() && pendingAdd && pendingAdd.input === input) { pendingAdd = null; openAdd = null; uiVersion++; }
+    });
+
+    requestAnimationFrame(() => input.focus());
+    return input;
+  }
+
+  // Swap a text span for an input; Enter or clicking away saves, Escape cancels.
+  function inlineEdit(span, value, onSave) {
+    const input = make('input', 'inline-edit');
+    input.value = value;
+    input.maxLength = 300;
+    span.replaceWith(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+    const finish = (save) => {
+      if (finished) return;
+      finished = true;
+      const v = input.value.trim();
+      if (save && v && v !== value) onSave(v); // redraws the card
+      else input.replaceWith(span);
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') finish(true);
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+
+  // ---- Other cards ----
+
+  const PREVIEW_LINES = 3;
+
+  function renderCompact(body, date) {
+    const tasks = Store.tasksFor(Dates.iso(date));
+    if (!tasks.length) {
+      if (!GCal.eventsFor(date).length) body.append(make('div', 'card-empty', 'No to-dos'));
+      return;
+    }
+
+    for (const sec of Store.sections()) {
+      const secTasks = sortTasks(tasks.filter((t) => t.sectionId === sec.id));
+      if (!secTasks.length) continue;
+      const wrap = make('div', 'mini-section');
+      wrap.style.setProperty('--sec-color', Store.sectionColor(sec));
+
+      const done = secTasks.filter((t) => t.done).length;
+      const head = make('div', 'mini-head');
+      head.append(make('span', 'sec-dot'), make('span', 'mini-name', sec.name), make('span', 'mini-count', `${done}/${secTasks.length}`));
+      wrap.append(head);
+
+      for (const t of secTasks.slice(0, PREVIEW_LINES)) {
+        const line = make('div', `mini-task${t.done ? ' done' : ''}`);
+        if (t.importance !== 'none' && !t.done) {
+          const dot = make('span', 'mini-imp');
+          dot.style.setProperty('--imp-color', DayTheme.level(t.importance).color);
+          line.append(dot);
+        }
+        line.append(document.createTextNode(t.time ? `${timeFmt.format(Reminders.dueAt(t.date, t.time))} ${t.text}` : t.text));
+        if (t.recurring) line.append(make('span', 'icon icon-repeat mini-mark'));
+        wrap.append(line);
+      }
+      if (secTasks.length > PREVIEW_LINES) wrap.append(make('div', 'mini-more', `+${secTasks.length - PREVIEW_LINES} more`));
+      body.append(wrap);
+    }
+  }
+
+  return {
+    renderBody,
+    get uiVersion() { return uiVersion; },
+  };
+})();
