@@ -8,6 +8,11 @@
 </head>
 <body>
   <header class="clock-bar">
+    <!-- Banner picture (see art.js) -->
+    <div id="banner-layer" class="banner-layer off" aria-hidden="true">
+      <div class="art-slide"></div>
+      <div class="art-slide"></div>
+    </div>
     <div class="header-left">
       <div class="clock">
         <div class="clock-time" id="clock-time">--:--:--</div>
@@ -25,22 +30,27 @@
         <button id="show-year" role="tab">Year</button>
       </div>
     </div>
-
-    <!-- Opacity bar: covers the header while adjusting (Settings > Background and Images > Change Opacity) -->
-    <div id="opacity-bar" class="opacity-bar hidden" role="group" aria-label="Change opacity">
-      <div class="opacity-slider">
-        <label for="art-opacity">Image opacity</label>
-        <output id="art-opacity-value" for="art-opacity"></output>
-        <input type="range" id="art-opacity" min="0" max="100" step="1">
-      </div>
-      <div class="opacity-slider">
-        <label for="card-opacity">Card opacity</label>
-        <output id="card-opacity-value" for="card-opacity"></output>
-        <input type="range" id="card-opacity" min="10" max="100" step="1">
-      </div>
-      <button id="opacity-done" class="g-btn primary" title="Close (Esc)">Done</button>
-    </div>
   </header>
+
+  <!-- Opacity bar: below the header while adjusting (Settings > Background and Images > Change Opacity) -->
+  <div id="opacity-bar" class="opacity-bar hidden" role="group" aria-label="Change opacity">
+    <div class="opacity-slider">
+      <label for="banner-opacity">Banner opacity</label>
+      <output id="banner-opacity-value" for="banner-opacity"></output>
+      <input type="range" id="banner-opacity" min="0" max="100" step="1">
+    </div>
+    <div class="opacity-slider">
+      <label for="art-opacity">Image opacity</label>
+      <output id="art-opacity-value" for="art-opacity"></output>
+      <input type="range" id="art-opacity" min="0" max="100" step="1">
+    </div>
+    <div class="opacity-slider">
+      <label for="card-opacity">Card opacity</label>
+      <output id="card-opacity-value" for="card-opacity"></output>
+      <input type="range" id="card-opacity" min="10" max="100" step="1">
+    </div>
+    <button id="opacity-done" class="g-btn primary" title="Close (Esc)">Done</button>
+  </div>
 
   <main>
     <!-- Default view: day carousel -->
@@ -257,6 +267,15 @@
               <span id="opacity-summary" class="g-hint"></span>
             </div>
             <p class="g-hint">Opens the day cards with sliders along the top, so you can see the change as you make it.</p>
+            <span class="field-label" id="banner-label">Top banner</span>
+            <div class="banner-modes" role="radiogroup" aria-labelledby="banner-label">
+              <label><input type="radio" name="banner-mode" value="same"> Same as the background</label>
+              <label><input type="radio" name="banner-mode" value="own"> Its own picture</label>
+              <label><input type="radio" name="banner-mode" value="off"> Plain</label>
+            </div>
+            <div id="banner-thumbs" class="art-thumbs hidden"></div>
+            <p id="banner-hint" class="g-hint hidden">Want a picture only for the banner? Give it a file name starting with &ldquo;banner&rdquo; and it won't be used behind the cards. Very wide pictures fit best.</p>
+            <span class="field-label">Pictures behind the cards</span>
             <p id="art-count" class="g-text"></p>
             <div id="art-thumbs" class="art-thumbs"></div>
             <div class="g-actions">

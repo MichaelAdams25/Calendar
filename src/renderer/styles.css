@@ -122,25 +122,41 @@ main { flex: 1; min-height: 0; display: flex; }
 .art-toggle { display: flex; align-items: center; gap: 8px; font-size: calc(14px * var(--text-scale)); cursor: pointer; margin-top: 6px; }
 .art-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
 .settings-row { display: flex; align-items: center; gap: 12px; }
-/* Opacity bar, in place of the header while it's open. */
+/* Banner: a picture behind the top bar. */
+.banner-layer { --art-opacity: 0.6; --art-gray: 0.5; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity 400ms ease; }
+.banner-layer.off { opacity: 0; }
+.banner-layer .art-slide { inset: 0 -40px; filter: grayscale(var(--art-gray)) brightness(0.9); -webkit-mask-image: none; mask-image: none; }
+/* Darker behind the clock, so it stays readable on bright pictures. */
+.banner-layer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 19, 24, 0.72), rgba(18, 19, 24, 0.35) 42%, rgba(18, 19, 24, 0.08)); opacity: var(--art-opacity); }
+.clock-bar > :not(.banner-layer) { position: relative; z-index: 1; }
+.clock-bar.has-banner .clock { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
+.clock-bar.has-banner .clock-zone { color: #d5d9e2; }
+.clock-bar.has-banner .view-toggle button:not(.active) { color: #c3c8d3; }
+.banner-modes { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: calc(14px * var(--text-scale)); }
+.banner-modes label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.banner-modes input { accent-color: var(--accent); margin: 0; }
+.art-thumbs.hidden, .g-hint.hidden { display: none; }
+.art-thumb.choice { padding: 0; cursor: pointer; }
+.art-thumb.choice:hover { border-color: var(--text); }
+.art-thumb.choice.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+/* Opacity bar, under the top bar while it's open. */
 .clock-bar { position: relative; flex-wrap: wrap; row-gap: 8px; }
 .clock-date { white-space: nowrap; }
 .header-left { flex: none; }
 .header-actions { margin-left: auto; }
 .opacity-bar {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 4vw, 48px);
-  padding: 0 28px;
+  gap: clamp(16px, 3vw, 40px);
+  padding: 9px 28px 11px;
   background: var(--panel);
+  border-bottom: 1px solid var(--border);
   color-scheme: dark;
 }
 .opacity-bar.hidden { display: none; }
-.opacity-slider { flex: 1; max-width: 360px; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: calc(15px * var(--text-scale)); }
+.opacity-slider { flex: 1; max-width: 360px; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; font-size: calc(14px * var(--text-scale)); }
 .opacity-slider input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--accent); }
 .opacity-slider output { color: var(--muted); font-variant-numeric: tabular-nums; }
 /* Settings page: Text */
@@ -502,6 +518,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .focus-btn:hover { background: color-mix(in srgb, #a98cff 34%, var(--bg)); }
 .focus-btn.on { background: #a98cff; color: #16131f; font-weight: 600; }
 .focus-btn.attention { animation: focus-attention 900ms ease-out; }
+.todo.reveal { animation: todo-reveal 2200ms ease-out; }
+@keyframes todo-reveal { 0%, 40% { outline: 3px solid #a98cff; outline-offset: 1px; } 100% { outline: 3px solid transparent; outline-offset: 1px; } }
 @keyframes focus-attention { 0%, 50% { box-shadow: 0 0 0 4px rgba(169, 140, 255, 0.75); } 25%, 75%, 100% { box-shadow: 0 0 0 0 rgba(169, 140, 255, 0); } }
 .todo-edit {
   flex: none;

@@ -19,7 +19,8 @@
 //   "reminderLog": { "<key>": firedAtMs },                           // so a reminder fires once
 //   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "cards": { "opacity": 10-100, "sort": "section"|"time" },
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off", "image": file name, "opacity": 0-100 },
+//                 "cards": { "opacity": 10-100, "sort": "section"|"time" },
 //                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool } },
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
@@ -67,6 +68,7 @@ const Store = (() => {
     const art = (s && s.art) || {};
     const gp = (s && s.googlePush) || {};
     const text = (s && s.text) || {};
+    const banner = (s && s.banner) || {};
     const cards = (s && s.cards) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
@@ -74,6 +76,11 @@ const Store = (() => {
       art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
       cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section' },
       googlePush: { enabled: gp.enabled !== false },
+      banner: {
+        mode: ['same', 'own', 'off'].includes(banner.mode) ? banner.mode : 'same',
+        image: typeof banner.image === 'string' ? banner.image : '',
+        opacity: percent(banner.opacity, 0, 60),
+      },
       text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
     };
   }
@@ -584,6 +591,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateBannerSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, banner: { ...data.settings.banner, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateTextSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, text: { ...data.settings.text, ...patch } });
     persist();
@@ -639,7 +651,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

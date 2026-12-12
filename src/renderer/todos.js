@@ -180,6 +180,16 @@ const Todos = (() => {
     if (!groups.length) body.append(make('div', 'card-empty', 'No to-dos'));
   }
 
+  // Bring a to-do on the focused card into view and highlight it for a moment.
+  function reveal(taskId) {
+    const row = [...document.querySelectorAll('.day-card.is-focus .todo')].find((e) => e.dataset.taskId === taskId);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.remove('reveal');
+    void row.offsetWidth; // restart the animation
+    row.classList.add('reveal');
+  }
+
   // ---- Settings page "Sorting" ----
 
   function initSettings() {
@@ -229,6 +239,7 @@ const Todos = (() => {
 
   function taskItem(t, { showSection = false } = {}) {
     const li = make('li', `todo${t.done ? ' done' : ''}`);
+    li.dataset.taskId = t.id;
     const sec = showSection && Store.section(t.sectionId);
     if (sec) li.style.setProperty('--sec-color', Store.sectionColor(sec));
 
@@ -484,6 +495,7 @@ const Todos = (() => {
   return {
     renderBody,
     initSettings,
+    reveal,
     groupsByTime,
     get uiVersion() { return uiVersion; },
   };

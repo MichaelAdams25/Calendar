@@ -1,4 +1,4 @@
-// Background artwork behind the day cards.
+// Background artwork behind the day cards, and the banner behind the top bar.
 //
 // One image per day, taken from the "artwork" folder next to the app. Days go
 // through every image (in a shuffled but fixed order) before any repeats, so
@@ -6,18 +6,21 @@
 // picture. Moving to another day crossfades to its picture with a slight
 // drift in the direction you moved, in step with the cards. The art is
 // greyed, dimmed and faded at the edges so the cards stay readable.
+//
+// The banner shows the day's picture too, or one fixed picture of its own
+// (Store.settings().banner). Pictures whose file name starts with "banner" are
+// only offered for the banner, never shown behind the cards.
 
 const Art = (() => {
   const layer = document.getElementById('art-layer');
-  const slides = [...layer.querySelectorAll('.art-slide')];
+  const banner = document.getElementById('banner-layer');
+  const header = document.querySelector('.clock-bar');
   const api = window.calendarApi && window.calendarApi.art;
 
-  let images = [];      // [{ name, url }]
+  let all = [];         // every picture in the folder: [{ name, url }]
+  let images = [];      // the ones for behind the cards
   let folder = '';
   let order = [];       // shuffled indexes into images
-  let front = 0;        // which slide is showing
-  let currentUrl = null;
-  let showToken = 0;
   const listeners = new Set();
 
   const EPOCH = Date.UTC(2000, 0, 1);
@@ -42,52 +45,84 @@ const Art = (() => {
     return images[order[k]];
   }
 
-  function applySettings() {
-    const { enabled } = Store.settings().art;
-    const opacity = Store.settings().art.opacity / 100;
-    layer.classList.toggle('off', !enabled || !images.length);
-    layer.style.setProperty('--art-opacity', opacity.toFixed(3));
-    // The fainter the picture, the greyer; full colour at 100%.
-    const gray = opacity <= 0.85 ? 0.9 - (opacity - 0.2) * (0.5 / 0.65) : 0.4 * (1 - opacity) / 0.15;
-    layer.style.setProperty('--art-gray', Math.min(1, gray).toFixed(3));
+  function bannerImage(date) {
+    const { mode, image } = Store.settings().banner;
+    if (mode === 'off') return null;
+    if (mode === 'same') return imageFor(date);
+    return all.find((im) => im.name === image) || all[0] || null; // chosen one deleted: the first
   }
 
-  // Crossfade to the picture for `date`; `step` (+/- days) sets the drift direction.
-  function show(date, step = 0) {
-    const im = imageFor(date);
-    const url = im ? im.url : null;
-    if (url === currentUrl) return;
-    currentUrl = url;
-    const token = ++showToken;
-    const outgoing = slides[front];
-    if (!url) { outgoing.classList.remove('active'); return; }
+  function setLook(el, percent) {
+    const opacity = percent / 100;
+    el.style.setProperty('--art-opacity', opacity.toFixed(3));
+    // The fainter the picture, the greyer; full colour at 100%.
+    const gray = opacity <= 0.85 ? 0.9 - (opacity - 0.2) * (0.5 / 0.65) : 0.4 * (1 - opacity) / 0.15;
+    el.style.setProperty('--art-gray', Math.min(1, gray).toFixed(3));
+  }
 
-    const incoming = slides[1 - front];
-    const reveal = () => {
-      if (token !== showToken) return; // a newer change won
-      incoming.classList.remove('active', 'from-left', 'from-right');
-      incoming.style.backgroundImage = `url("${url}")`;
-      if (step) incoming.classList.add(step > 0 ? 'from-right' : 'from-left');
-      void incoming.offsetWidth; // start from the offset position
-      incoming.classList.remove('from-left', 'from-right');
-      incoming.classList.add('active');
-      outgoing.classList.remove('active');
-      if (step) outgoing.classList.add(step > 0 ? 'to-left' : 'to-right');
-      setTimeout(() => outgoing.classList.remove('to-left', 'to-right'), 900);
-      front = 1 - front;
+  function applySettings() {
+    const s = Store.settings();
+    layer.classList.toggle('off', !s.art.enabled || !images.length);
+    setLook(layer, s.art.opacity);
+    setLook(banner, s.banner.opacity);
+    showBanner(DayView.getFocus());
+  }
+
+  // Crossfades between pictures inside `el` (two .art-slide elements).
+  // fade(image or null, step): `step` (+/- days) sets the drift direction.
+  function makeFader(el) {
+    const slides = [...el.querySelectorAll('.art-slide')];
+    let front = 0;        // which slide is showing
+    let currentUrl = null;
+    let showToken = 0;
+    return (im, step = 0) => {
+      const url = im ? im.url : null;
+      if (url === currentUrl) return;
+      currentUrl = url;
+      const token = ++showToken;
+      const outgoing = slides[front];
+      if (!url) { outgoing.classList.remove('active'); return; }
+
+      const incoming = slides[1 - front];
+      const reveal = () => {
+        if (token !== showToken) return; // a newer change won
+        incoming.classList.remove('active', 'from-left', 'from-right');
+        incoming.style.backgroundImage = `url("${url}")`;
+        if (step) incoming.classList.add(step > 0 ? 'from-right' : 'from-left');
+        void incoming.offsetWidth; // start from the offset position
+        incoming.classList.remove('from-left', 'from-right');
+        incoming.classList.add('active');
+        outgoing.classList.remove('active');
+        if (step) outgoing.classList.add(step > 0 ? 'to-left' : 'to-right');
+        setTimeout(() => outgoing.classList.remove('to-left', 'to-right'), 900);
+        front = 1 - front;
+      };
+      // Load first so the fade never shows a half-drawn picture.
+      const img = new Image();
+      img.onload = reveal;
+      img.onerror = () => { if (token === showToken) console.warn('Could not load artwork', im.name); };
+      img.src = url;
     };
-    // Load first so the fade never shows a half-drawn picture.
-    const img = new Image();
-    img.onload = reveal;
-    img.onerror = () => { if (token === showToken) console.warn('Could not load artwork', im.name); };
-    img.src = url;
+  }
+  const fadeBackground = makeFader(layer);
+  const fadeBanner = makeFader(banner);
+
+  function showBanner(date, step = 0) {
+    const im = bannerImage(date);
+    fadeBanner(im, step);
+    banner.classList.toggle('off', !im);
+    header.classList.toggle('has-banner', !!im);
+  }
+  function show(date, step = 0) {
+    fadeBackground(imageFor(date), step);
+    showBanner(date, step);
   }
 
   function setImages(payload) {
-    images = payload.images || [];
+    all = payload.images || [];
+    images = all.filter((im) => !/^banner/i.test(im.name));
     folder = payload.folder || '';
     buildOrder();
-    currentUrl = null;
     applySettings();
     show(DayView.getFocus());
     for (const fn of listeners) fn();
@@ -106,15 +141,17 @@ const Art = (() => {
     show,
     imageFor,
     onChange: (fn) => listeners.add(fn),
+    bannerImage,
     get images() { return images; },
+    get all() { return all; },
     get folder() { return folder; },
     openFolder: () => api && api.openFolder(),
     refresh: async () => { if (api) setImages(await api.list()); },
   };
 })();
 
-// Settings page "Background and Images": on/off, the folder button, and a button
-// that opens the opacity bar.
+// Settings page "Background and Images": pictures behind the cards, the banner,
+// the folder button, and a button that opens the opacity bar.
 const ArtSettings = (() => {
   const $ = (id) => document.getElementById(id);
   const PAGE = 'background';
@@ -122,7 +159,10 @@ const ArtSettings = (() => {
   function render() {
     const s = Store.settings().art;
     $('art-enabled').checked = s.enabled;
-    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${Store.settings().cards.opacity}%`;
+    const { cards, banner } = Store.settings();
+    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${cards.opacity}%, banner ${banner.opacity}%`;
+    for (const r of document.querySelectorAll('input[name="banner-mode"]')) r.checked = r.value === banner.mode;
+    renderBannerPictures();
     const n = Art.images.length;
     $('art-count').textContent = n
       ? `${n} picture${n === 1 ? '' : 's'} in the artwork folder. Each day gets one, and every picture is used before any repeats.`
@@ -139,7 +179,31 @@ const ArtSettings = (() => {
     }));
   }
 
+  // Pictures to choose from when the banner has its own.
+  function renderBannerPictures() {
+    const box = $('banner-thumbs');
+    const own = Store.settings().banner.mode === 'own';
+    box.classList.toggle('hidden', !own);
+    $('banner-hint').classList.toggle('hidden', !own);
+    if (!own) return;
+    const current = Art.bannerImage(DayView.getFocus());
+    box.replaceChildren(...Art.all.map((im) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `art-thumb choice${im === current ? ' selected' : ''}`;
+      b.style.backgroundImage = `url("${im.url}")`;
+      b.title = im.name;
+      b.setAttribute('aria-label', `Use ${im.name} for the banner`);
+      b.setAttribute('aria-pressed', String(im === current));
+      b.addEventListener('click', () => { Store.updateBannerSettings({ image: im.name }); renderBannerPictures(); });
+      return b;
+    }));
+  }
+
   function init() {
+    for (const r of document.querySelectorAll('input[name="banner-mode"]')) {
+      r.addEventListener('change', () => { if (r.checked) { Store.updateBannerSettings({ mode: r.value }); render(); } });
+    }
     SettingsDialog.addPage({ id: PAGE, label: 'Background and Images', panel: $('settings-background'), onShow: render });
     $('art-enabled').addEventListener('change', (e) => { Store.updateArtSettings({ enabled: e.target.checked }); render(); });
     $('open-opacity').addEventListener('click', () => { SettingsDialog.close(); OpacityBar.open(); });

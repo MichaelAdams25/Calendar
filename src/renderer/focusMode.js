@@ -2,7 +2,8 @@
 //
 // A focus to-do has a time and a duration (its work time).
 //  - From its start, it asks for attention every few minutes until the user
-//    clicks "In Progress" or the Windows notification. Then it stays quiet.
+//    clicks "In Progress". Then it stays quiet. (Clicking the Windows
+//    notification only opens the to-do.)
 //  - It can be ticked off once it is in progress.
 //  - Two hours or longer: one reminder to take breaks, at the halfway mark.
 //  - At its expected end it checks in: done, more time (and it checks in again

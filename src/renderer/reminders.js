@@ -228,14 +228,14 @@ const Toasts = (() => {
       const others = waiting.length - 1;
       return {
         title: focusTitle(focus),
-        body: [focus.text, focus.kind === 'start' ? 'Click here if you are starting now.' : '', others ? `(${others} other reminder${others === 1 ? '' : 's'} waiting)` : ''].filter(Boolean).join('\n'),
+        body: [focus.text, focus.kind === 'start' ? 'Click to open the task.' : '', others ? `(${others} other reminder${others === 1 ? '' : 's'} waiting)` : ''].filter(Boolean).join('\n'),
         date: focus.date,
         taskId: focus.taskId,
         kind: focus.kind,
         popUp: focus.kind !== 'break', // bring the app into view too
       };
     }
-    if (waiting.length === 1) return { title: waiting[0].title, body: bodyOf(waiting[0]), date: waiting[0].date };
+    if (waiting.length === 1) return { title: waiting[0].title, body: bodyOf(waiting[0]), date: waiting[0].date, taskId: waiting[0].taskId };
     const names = waiting.slice(0, MAX_IN_WINDOWS).map((i) => `${i.title.length > 45 ? `${i.title.slice(0, 44)}…` : i.title} · ${i.when}`);
     const more = waiting.length - names.length;
     if (more > 0) names.push(`and ${more} more`);
@@ -278,7 +278,7 @@ const Toasts = (() => {
     } else {
       actions.append(button('toast-btn primary', "Yes, it's done", act(Focus.complete)));
     }
-    if (i.kind !== 'break') actions.append(button('toast-btn', 'Show task', () => openDay(i.date)));
+    if (i.kind !== 'break') actions.append(button('toast-btn', 'Show task', () => { openDay(i.date); Todos.reveal(i.taskId); }));
     t.append(head, make('div', 'toast-body', i.text), actions);
 
     if (i.kind === 'end') { // not finished: more time, or leave it
@@ -340,16 +340,14 @@ const Toasts = (() => {
     DayView.setFocus(new Date(y, m - 1, d));
   }
 
-  // The Windows notification was clicked. For a focus to-do waiting to be
-  // started, that counts as "In Progress".
+  // The Windows notification was clicked: show the to-do. For focus mode that
+  // is all it does; starting takes a deliberate click on "In Progress", so a
+  // reflex click can't silence it.
   function openedFromWindows({ date: iso, taskId, kind }) {
     openDay(iso);
-    if (kind) {
-      const task = Store.task(taskId);
-      if (kind === 'start' && task && Focus.isOn(task) && !task.done) Focus.setInProgress(task, true);
-      if (kind === 'break') resolve([taskId]);
-      return; // a check-in stays until it's answered
-    }
+    if (taskId) Todos.reveal(taskId);
+    if (kind === 'break') resolve([taskId]);
+    if (kind) return; // the others stay until they're answered
     if (waiting.length === 1 && !waiting[0].kind && waiting[0].date === iso) resolve([waiting[0].taskId]);
   }
 
