@@ -1,6 +1,7 @@
-# Calendar
+# Daystar Calendar
 
-A desktop calendar for Windows for keeping track of to-dos and goals. It is
+A desktop calendar for Windows for keeping track of to-dos and goals (it was called
+just "Calendar" at first). It is
 built with Electron and plain HTML, CSS and JavaScript (no framework).
 
 ![Icon](src/assets/icon.png)
@@ -62,7 +63,7 @@ and `node tools/sample-tasks.js remove` takes them away. Quit the app before run
 
 ## Your data
 
-- Everything is stored on your PC in `%APPDATA%\Calendar`. To-dos are kept in
+- Everything is stored on your PC in `%APPDATA%\Calendar` (the folder kept its old name). To-dos are kept in
   `calendar-data.json`, with a backup of the previous save.
 - The Google sign-in is encrypted with Windows' own per-user encryption, and
   your Google client file is never added to Git.

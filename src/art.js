@@ -14,7 +14,7 @@ const { pathToFileURL } = require('url');
 const SCHEME = 'calendar-art';
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 
-const README = `Background artwork for the Calendar app
+const README = `Background artwork for Daystar Calendar
 ========================================
 
 Put pictures in this folder and they appear, softly greyed, behind the day

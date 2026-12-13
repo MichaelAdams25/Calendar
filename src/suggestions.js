@@ -19,7 +19,7 @@ const README = `Suggested tasks from a helper
 =============================
 
 An AI assistant or a script can suggest to-dos by writing .json files in this
-folder. They show up in the Calendar app under "Suggested Tasks > From your
+folder. They show up in Daystar Calendar under "Suggested Tasks > From your
 helper", where you add or dismiss each one. Nothing is added by itself.
 
 Format (UTF-8), for example "email.json":

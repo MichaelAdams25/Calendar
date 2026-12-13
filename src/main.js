@@ -2,14 +2,14 @@
 // services (saving data, Google Calendar, reminder notifications).
 //
 // Closing the window hides it to the system tray so reminders keep working.
-// "Quit Calendar" in the tray menu really exits.
+// "Quit Daystar Calendar" in the tray menu really exits.
 
 const { app, BrowserWindow, Notification, powerMonitor } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { registerDataIpc, dataFile } = require('./dataStore');
 const { registerGoogle } = require('./google');
-const { registerNotifications, createTray, ensureStartMenuShortcut, appIcon } = require('./notify');
+const { registerNotifications, createTray, ensureStartMenuShortcut, appIcon, APP_NAME } = require('./notify');
 const { registerSuggestions } = require('./suggestions');
 const { registerAiHelpers } = require('./aiHelpers');
 const { registerEmailHelper } = require('./emailHelper');
@@ -22,6 +22,9 @@ registerArtScheme(); // must happen before the app is ready
 // without touching your real to-dos). Must be set before anything else.
 const TEST_MODE = !!process.env.CALENDAR_DATA_DIR;
 if (TEST_MODE) app.setPath('userData', path.resolve(process.env.CALENDAR_DATA_DIR));
+// The app was called "Calendar" until it became Daystar Calendar: its data stays in
+// %APPDATA%\Calendar (Electron would otherwise follow the new name to a new, empty folder).
+else app.setPath('userData', path.join(app.getPath('appData'), 'Calendar'));
 
 let mainWindow = null;
 let tray = null;
@@ -55,12 +58,18 @@ function registerStartup() {
   app.setLoginItemSettings({ openAtLogin: false, name: 'electron.app.Electron' });
 
   // "name" is what shows in Task Manager > Startup apps.
-  const settings = { openAtLogin: true, name: 'Calendar' };
-  if (!app.isPackaged) {
-    settings.path = process.execPath;
-    settings.args = [path.resolve(app.getAppPath())];
+  const where = app.isPackaged ? {} : { path: process.execPath, args: [path.resolve(app.getAppPath())] };
+
+  // The entry from before the app was renamed ("Calendar"), so it doesn't start twice.
+  // Only ours: Windows lists the entries that start this same program.
+  try {
+    const old = (app.getLoginItemSettings(where).launchItems || []).find((i) => i.name === 'Calendar');
+    if (old) app.setLoginItemSettings({ ...where, openAtLogin: false, name: 'Calendar' });
+  } catch (err) {
+    console.error('[startup] could not check the old startup entry:', err.message);
   }
-  app.setLoginItemSettings(settings);
+
+  app.setLoginItemSettings({ ...where, openAtLogin: true, name: APP_NAME });
 }
 
 // The first time the window is closed, explain that the app is still running.
@@ -73,8 +82,8 @@ function tellAboutTrayOnce() {
   try { fs.writeFileSync(uiStateFile(), JSON.stringify(state)); } catch { /* not important */ }
   if (Notification.isSupported()) {
     new Notification({
-      title: 'Calendar is still running',
-      body: 'It stays in the system tray so your reminders still appear. Right-click the tray icon and choose Quit Calendar to exit.',
+      title: `${APP_NAME} is still running`,
+      body: `It stays in the system tray so your reminders still appear. Right-click the tray icon and choose Quit ${APP_NAME} to exit.`,
       icon: appIcon(),
     }).show();
   }
@@ -86,7 +95,7 @@ function createWindow() {
     height: 780,
     minWidth: 720,
     minHeight: 540,
-    title: 'Calendar',
+    title: APP_NAME,
     icon: appIcon(),
     backgroundColor: '#1e1f24',
     autoHideMenuBar: true,

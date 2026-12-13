@@ -109,7 +109,7 @@ function createAuth({ openExternal, endpoints = DEFAULT_ENDPOINTS, dataDir = () 
   }
 
   function replyPage(res, ok, message) {
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Calendar</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Daystar Calendar</title>
 <style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#1e1f24;color:#e8e9ed;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
 div{background:#26282f;border:1px solid #3a3e49;border-radius:12px;padding:28px 36px;max-width:440px;text-align:center}
 h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a9b0bd}</style></head>
@@ -182,7 +182,7 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
         const u = new URL(req.url, redirectUri);
         if (u.pathname !== '/') { res.writeHead(404).end(); return; }
         if (u.searchParams.get('state') !== state) {
-          replyPage(res, false, "This sign-in link doesn't belong to the current attempt. Start again from the Calendar app.");
+          replyPage(res, false, "This sign-in link doesn't belong to the current attempt. Start again from Daystar Calendar.");
           return; // ignore stray requests; keep waiting for the real one
         }
         const error = u.searchParams.get('error');
@@ -194,7 +194,7 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
         }
         try {
           await exchangeCode(u.searchParams.get('code'), client, verifier, redirectUri);
-          replyPage(res, true, 'You can close this tab and go back to the Calendar app.');
+          replyPage(res, true, 'You can close this tab and go back to Daystar Calendar.');
           finish();
         } catch (err) {
           replyPage(res, false, err.message);

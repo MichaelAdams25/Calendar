@@ -5,18 +5,21 @@ const { app, Notification, Tray, Menu, nativeImage, ipcMain, shell } = require('
 const fs = require('fs');
 const path = require('path');
 
-const APP_ID = 'com.calendarproject.calendar'; // Windows "AppUserModelID"
+const APP_ID = 'com.calendarproject.calendar'; // Windows "AppUserModelID" (unchanged by the rename: notifications depend on it)
+const APP_NAME = 'Daystar Calendar';
+const OLD_NAME = 'Calendar'; // before the rename
 const ICON_PNG = path.join(__dirname, 'assets', 'icon.png');
 const ICON_ICO = path.join(__dirname, 'assets', 'icon.ico');
 
 const appIcon = () => nativeImage.createFromPath(ICON_PNG);
 
 // Shortcuts that start the app:
-//  - Start Menu: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Calendar.lnk
+//  - Start Menu: %APPDATA%\Microsoft\Windows\Start Menu\Programs\Daystar Calendar.lnk
 //    (Windows also ties notifications to this shortcut's app ID).
-//  - The app's own folder: Calendar.lnk next to package.json (unpackaged only),
+//  - The app's own folder: Daystar Calendar.lnk next to package.json (unpackaged only),
 //    so there's a double-click way to open it from the project folder.
-// Both are refreshed at every start, so they follow the folder if it moves.
+// Both are refreshed at every start, so they follow the folder if it moves. Shortcuts
+// from before the rename (Calendar.lnk) are removed if they belong to this app.
 function ensureStartMenuShortcut() {
   app.setAppUserModelId(APP_ID);
   if (process.platform !== 'win32') return;
@@ -24,13 +27,22 @@ function ensureStartMenuShortcut() {
     target: process.execPath,
     args: app.isPackaged ? '' : `"${path.resolve(app.getAppPath())}"`,
     cwd: app.isPackaged ? path.dirname(process.execPath) : path.resolve(app.getAppPath()),
-    description: 'Calendar: to-dos, reminders and your schedule',
+    description: `${APP_NAME}: to-dos, reminders and your schedule`,
     icon: ICON_ICO,
     iconIndex: 0,
     appUserModelId: APP_ID,
   };
-  const places = [path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Calendar.lnk')];
-  if (!app.isPackaged) places.push(path.join(path.resolve(app.getAppPath()), 'Calendar.lnk'));
+  const folders = [path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')];
+  if (!app.isPackaged) folders.push(path.resolve(app.getAppPath()));
+  for (const folder of folders) {
+    const old = path.join(folder, `${OLD_NAME}.lnk`);
+    try {
+      if (fs.existsSync(old) && shell.readShortcutLink(old).appUserModelId === APP_ID) fs.unlinkSync(old);
+    } catch (err) {
+      console.error(`[notify] could not remove the old shortcut ${old}:`, err.message);
+    }
+  }
+  const places = folders.map((folder) => path.join(folder, `${APP_NAME}.lnk`));
   for (const lnk of places) {
     try {
       shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', options);
@@ -81,18 +93,18 @@ function registerNotifications({ showWindow, getWindow, NotificationImpl = Notif
 
 function createTray({ showWindow, getWindow, quit }) {
   const tray = new Tray(appIcon().resize({ width: 16, height: 16 }));
-  tray.setToolTip('Calendar');
+  tray.setToolTip(APP_NAME);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Calendar', click: showWindow },
+    { label: `Open ${APP_NAME}`, click: showWindow },
     {
       label: 'Create Task…',
       click: () => { showWindow(); const w = getWindow(); if (w) w.webContents.send('app:createTask'); },
     },
     { type: 'separator' },
-    { label: 'Quit Calendar', click: quit },
+    { label: `Quit ${APP_NAME}`, click: quit },
   ]));
   tray.on('click', showWindow);
   return tray;
 }
 
-module.exports = { registerNotifications, createTray, ensureStartMenuShortcut, appIcon, APP_ID };
+module.exports = { registerNotifications, createTray, ensureStartMenuShortcut, appIcon, APP_ID, APP_NAME };

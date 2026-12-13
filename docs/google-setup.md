@@ -1,6 +1,6 @@
 # Connecting Google Calendar
 
-The Calendar app can show your Google Calendar events on the day cards and the
+Daystar Calendar can show your Google Calendar events on the day cards and the
 month grid, and send your to-dos to a calendar of their own in your Google
 account (so they're on your phone too). Google only lets registered apps read calendars, so
 you register this app yourself, once, in your own free Google Cloud account.
@@ -57,7 +57,7 @@ Google's menus for this are under **Google Auth Platform** (older layouts call i
 4. Click **Download JSON** (the file is named like `client_secret_….json`).
    Keep it somewhere safe; it identifies your app to Google.
 
-## 5. Connect in the Calendar app
+## 5. Connect in Daystar Calendar
 
 1. Click **Google** at the top of the app.
 2. Click **Import client file…** and choose the JSON you downloaded.

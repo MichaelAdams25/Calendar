@@ -61,7 +61,7 @@ const EmailHelper = (() => {
       helperState(h),
       h.missing ? 'The file you chose is no longer there.' : '',
       h.emailReady ? 'Can look for plans in your email, read-only.'
-        : 'Not used for email yet: Calendar can\'t limit it to only reading Gmail the way it can with Claude.',
+        : 'Not used for email yet: Daystar Calendar can\'t limit it to only reading Gmail the way it can with Claude.',
     ].filter(Boolean), [
       button(h.found ? 'Choose another…' : 'Find it myself…', () => change(programs.locate(h.id))),
       ...(h.source === 'chosen' || h.missing ? [button('Find automatically', () => change(programs.automatic(h.id)))] : []),
