@@ -1134,6 +1134,47 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .mini-day.selected.has-tasks::after { background: #fff; }
 
 .time-input { width: calc(140px * var(--text-scale)); }
+.clock-time::-webkit-calendar-picker-indicator { display: none; } /* the clock pop-out replaces the scrolling list */
+
+/* Clock pop-out (timePicker.js) */
+.clock-pop {
+  position: fixed;
+  z-index: 1100;
+  width: calc(250px * var(--text-scale));
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+.clock-pop.hidden { display: none; }
+.clock-head { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: calc(28px * var(--text-scale)); }
+.clock-seg {
+  min-width: 1.9em; padding: 2px 8px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: var(--cell); color: var(--text);
+  font: inherit; cursor: pointer;
+}
+.clock-seg:hover { background: var(--cell-hover); }
+.clock-seg.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 25%, var(--bg)); }
+.clock-pop.unset .clock-seg { color: var(--muted); }
+.clock-colon { color: var(--muted); }
+.clock-ampm { display: flex; flex-direction: column; gap: 3px; margin-left: 8px; }
+.clock-ampm button {
+  padding: 3px 9px; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--muted);
+  font-size: calc(12px * var(--text-scale)); cursor: pointer;
+}
+.clock-ampm button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.clock-face { width: 100%; height: auto; cursor: pointer; touch-action: none; user-select: none; }
+.clock-face .dial { fill: var(--cell); }
+.clock-face .hand { stroke: var(--accent); stroke-width: 2; }
+.clock-face .center, .clock-face .knob { fill: var(--accent); }
+.clock-face text { fill: var(--text); font-size: 15px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.clock-face text.inner { fill: var(--muted); font-size: 12px; }
+.clock-face text.on { fill: #fff; }
+.clock-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(12px * var(--text-scale)); color: var(--muted); }
 .select-input { padding: 8px 10px; cursor: pointer; }
 .select-input:disabled, .num-input:disabled, .text-input:disabled { opacity: 0.5; cursor: default; }
 .num-input { width: calc(76px * var(--text-scale)); }
@@ -1149,6 +1190,8 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 }
 .weekday.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 .weekday:disabled { opacity: 0.5; cursor: default; }
+.repeat-custom .inline-row.hidden { display: none; }
+.weekday.nth { width: auto; min-width: calc(44px * var(--text-scale)); height: calc(32px * var(--text-scale)); padding: 0 12px; border-radius: 999px; }
 .reminder-group .quick { min-width: 64px; }
 .duration-group .quick { min-width: 48px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }

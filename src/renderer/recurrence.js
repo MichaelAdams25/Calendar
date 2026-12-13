@@ -1,10 +1,13 @@
 // Repeat rules for recurring to-dos.
 //
-// rule: { freq: 'daily'|'weekly'|'monthly'|'yearly', interval: 1-99, weekdays?: [0-6] (weekly only) }
+// rule: { freq: 'daily'|'weekly'|'monthly'|'yearly', interval: 1-99,
+//         weekdays?: [0-6] (weekly, or monthly with nth),
+//         nth?: [1-4 | -1] (monthly only: which weeks of the month; -1 = last) }
 // end:  { type: 'never' } | { type: 'until', until: 'YYYY-MM-DD' } | { type: 'count', count: 1-999 }
 //
 // Monthly repeats on the start date's day number (months without that day are
-// skipped, e.g. the 31st). Yearly repeats on the same month and day (Feb 29
+// skipped, e.g. the 31st), or, with `nth`, on the chosen weekdays of those weeks
+// of the month: nth [1, 3] + weekdays [0] = the 1st and 3rd Sunday. Yearly repeats on the same month and day (Feb 29
 // only in leap years). Weekly repeats on the chosen weekdays, every N weeks
 // counted from the week of the start date.
 
@@ -29,6 +32,18 @@ const Recurrence = (() => {
     return rule.weekdays && rule.weekdays.length ? rule.weekdays : [start.getDay()];
   }
 
+  const NTH = [1, 2, 3, 4, -1];
+  const byWeekday = (rule) => rule.freq === 'monthly' && Array.isArray(rule.nth) && rule.nth.length > 0;
+  const daysInMonth = (d) => new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  // Which "nth" values day d counts as: [2] for the 2nd Tuesday, [4, -1] for a 4th that is also the last.
+  function nthOf(d) {
+    const out = [Math.ceil(d.getDate() / 7)];
+    if (d.getDate() + 7 > daysInMonth(d)) out.push(-1);
+    return out;
+  }
+  const nthWord = (n) => (n === -1 ? 'last' : ordinal(n));
+  const listWords = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+
   // Does the rule (ignoring its end) produce an occurrence on day d?
   function matchesRule(rule, start, d) {
     if (d < start) return false;
@@ -39,9 +54,11 @@ const Recurrence = (() => {
       case 'weekly':
         if (!weekdaysOf(rule, start).includes(d.getDay())) return false;
         return Math.round(dayDiff(weekStart(start), weekStart(d)) / 7) % n === 0;
-      case 'monthly':
-        return d.getDate() === start.getDate()
-          && ((d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth()) % n === 0;
+      case 'monthly': {
+        if (((d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth()) % n !== 0) return false;
+        if (!byWeekday(rule)) return d.getDate() === start.getDate();
+        return weekdaysOf(rule, start).includes(d.getDay()) && nthOf(d).some((k) => rule.nth.includes(k));
+      }
       case 'yearly':
         return d.getDate() === start.getDate() && d.getMonth() === start.getMonth()
           && (d.getFullYear() - start.getFullYear()) % n === 0;
@@ -89,7 +106,9 @@ const Recurrence = (() => {
   // if the series still falls on the old days, or if it now repeats so
   // differently that days can't be matched up.
   function moveDates(before, after, byDate) {
-    const shape = (s) => [s.rule.freq, s.rule.interval || 1, s.rule.freq === 'weekly' ? weekdaysOf(s.rule, parse(s.start)).length : 0].join();
+    const shape = (s) => [s.rule.freq, s.rule.interval || 1,
+      s.rule.freq === 'weekly' || byWeekday(s.rule) ? weekdaysOf(s.rule, parse(s.start)).length : 0,
+      byWeekday(s.rule) ? s.rule.nth.join('/') : ''].join();
     const firstFrom = (s, from) => between({ ...s, end: { type: 'never' } }, from, Dates.addDays(from, 800))[0];
     const newStart = parse(after.start);
     const fits = (d) => matchesRule(after.rule, newStart, d);
@@ -123,13 +142,18 @@ const Recurrence = (() => {
       { id: 'weekly', label: `Every week on ${weekdayLong.format(date)}`, rule: { freq: 'weekly', interval: 1, weekdays: [wd] } },
       { id: 'biweekly', label: `Every 2 weeks on ${weekdayLong.format(date)}`, rule: { freq: 'weekly', interval: 2, weekdays: [wd] } },
       { id: 'monthly', label: `Every month on the ${ordinal(date.getDate())}`, rule: { freq: 'monthly', interval: 1 } },
+      // A 5th weekday is always the last one, so it's only offered as "last".
+      ...(nthOf(date)[0] <= 4 ? [{ id: 'monthly-nth', label: `Every month on the ${ordinal(nthOf(date)[0])} ${weekdayLong.format(date)}`, rule: { freq: 'monthly', interval: 1, nth: [nthOf(date)[0]], weekdays: [wd] } }] : []),
+      ...(nthOf(date).includes(-1) ? [{ id: 'monthly-last', label: `Every month on the last ${weekdayLong.format(date)}`, rule: { freq: 'monthly', interval: 1, nth: [-1], weekdays: [wd] } }] : []),
       { id: 'yearly', label: `Every year on ${monthDay.format(date)}`, rule: { freq: 'yearly', interval: 1 } },
       { id: 'custom', label: 'Custom…', rule: null },
     ];
   }
 
+  const usesWeekdays = (r) => r.freq === 'weekly' || byWeekday(r);
   const sameRule = (a, b) => !!a && !!b && a.freq === b.freq && (a.interval || 1) === (b.interval || 1)
-    && JSON.stringify(a.freq === 'weekly' ? (a.weekdays || []) : []) === JSON.stringify(b.freq === 'weekly' ? (b.weekdays || []) : []);
+    && JSON.stringify(usesWeekdays(a) ? (a.weekdays || []) : []) === JSON.stringify(usesWeekdays(b) ? (b.weekdays || []) : [])
+    && JSON.stringify(byWeekday(a) ? a.nth : []) === JSON.stringify(byWeekday(b) ? b.nth : []);
 
   // Which preset (if any) a rule equals for a given date.
   function presetFor(rule, date) {
@@ -148,6 +172,9 @@ const Recurrence = (() => {
       const days = weekdaysOf(rule, start);
       const names = days.map((w) => weekdayShort.format(Dates.addDays(start, w - start.getDay())));
       text += ` on ${days.join() === '1,2,3,4,5' ? 'weekdays' : names.join(', ')}`;
+    } else if (byWeekday(rule)) {
+      const days = weekdaysOf(rule, start).map((w) => (rule.weekdays && rule.weekdays.length > 1 ? weekdayShort : weekdayLong).format(Dates.addDays(start, w - start.getDay())));
+      text += ` on the ${listWords(rule.nth.map(nthWord))} ${listWords(days)}`;
     } else if (rule.freq === 'monthly') {
       text += ` on the ${ordinal(start.getDate())}`;
     } else if (rule.freq === 'yearly') {
@@ -166,6 +193,14 @@ const Recurrence = (() => {
       const days = [...new Set(r.weekdays.map(Number).filter((w) => Number.isInteger(w) && w >= 0 && w <= 6))].sort();
       if (days.length) rule.weekdays = days;
     }
+    if (r.freq === 'monthly' && Array.isArray(r.nth)) {
+      const nth = NTH.filter((k) => r.nth.map(Number).includes(k));
+      if (nth.length) {
+        rule.nth = nth;
+        const days = [...new Set((Array.isArray(r.weekdays) ? r.weekdays : []).map(Number).filter((w) => Number.isInteger(w) && w >= 0 && w <= 6))].sort();
+        if (days.length) rule.weekdays = days;
+      }
+    }
     return rule;
   }
 
@@ -175,5 +210,5 @@ const Recurrence = (() => {
     return { type: 'never' };
   }
 
-  return { occursOn, between, moveDates, presets, presetFor, describe, cleanRule, cleanEnd, parse, UNIT };
+  return { occursOn, between, moveDates, presets, presetFor, describe, cleanRule, cleanEnd, parse, nthOf, nthWord, byWeekday, UNIT, NTH };
 })();

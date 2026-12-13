@@ -285,6 +285,14 @@
               <option value="yearly">year(s)</option>
             </select>
           </div>
+          <div id="task-repeat-monthly" class="inline-row hidden">
+            <span>On</span>
+            <select id="task-repeat-monthby" class="text-input select-input" aria-label="Which days of the month">
+              <option value="day">day</option>
+              <option value="weekday">certain weeks of the month</option>
+            </select>
+          </div>
+          <div id="task-repeat-nth" class="weekday-group nth-group hidden" aria-label="Which weeks of the month"></div>
           <div id="task-repeat-weekdays" class="weekday-group" aria-label="Repeat on"></div>
         </div>
         <div id="task-repeat-end" class="inline-row repeat-end hidden">
@@ -536,6 +544,7 @@
   <script src="todos.js"></script>
   <script src="colorPicker.js"></script>
   <script src="sectionsSettings.js"></script>
+  <script src="timePicker.js"></script>
   <script src="taskDialog.js"></script>
   <script src="reminders.js"></script>
   <script src="focusMode.js"></script>

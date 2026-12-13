@@ -40,6 +40,9 @@ const TaskDialog = (() => {
   const repeatInterval = $('task-repeat-interval');
   const repeatUnit = $('task-repeat-unit');
   const repeatWeekdays = $('task-repeat-weekdays');
+  const repeatMonthly = $('task-repeat-monthly');
+  const repeatMonthBy = $('task-repeat-monthby');
+  const repeatNth = $('task-repeat-nth');
   const repeatEndRow = $('task-repeat-end');
   const endType = $('task-end-type');
   const endUntil = $('task-end-until');
@@ -69,7 +72,7 @@ const TaskDialog = (() => {
   let flashTimer = null;
   let editing = null;          // snapshot of the task being edited (occurrences include seriesId)
   let repeatPreset = 'none';   // id from Recurrence.presets()
-  let customRule = null;       // { freq, interval, weekdays } for "Custom..."
+  let customRule = null;       // { freq, interval, weekdays, nth } for "Custom..."
   let reminders = new Set();   // minutes before
   let subs = [];               // sub-tasks: [{ id?, text, done }]
   let scope = 'one';           // editing a repeating to-do: 'one' | 'all'
@@ -128,6 +131,7 @@ const TaskDialog = (() => {
   const newSectionOpen = () => !newSection.classList.contains('hidden');
   function toggleNewSection(show) {
     ColorPicker.close();
+    TimePicker.close(false);
     newSection.classList.toggle('hidden', !show);
     newSectionName.value = '';
     setNewSectionColor(null);
@@ -256,7 +260,9 @@ const TaskDialog = (() => {
     if (repeatPreset === 'none') return null;
     if (repeatPreset !== 'custom') return Recurrence.presets(date).find((p) => p.id === repeatPreset).rule;
     const rule = { freq: repeatUnit.value, interval: Math.min(99, Math.max(1, parseInt(repeatInterval.value, 10) || 1)) };
-    if (rule.freq === 'weekly') rule.weekdays = (customRule && customRule.weekdays && customRule.weekdays.length) ? customRule.weekdays : [date.getDay()];
+    const days = (customRule && customRule.weekdays && customRule.weekdays.length) ? customRule.weekdays : [date.getDay()];
+    if (rule.freq === 'weekly') rule.weekdays = days;
+    if (rule.freq === 'monthly' && customRule && customRule.nth && customRule.nth.length) { rule.nth = customRule.nth; rule.weekdays = days; }
     return rule;
   }
 
@@ -281,7 +287,29 @@ const TaskDialog = (() => {
       if (!customRule) customRule = { freq: 'weekly', interval: 1, weekdays: [date.getDay()] };
       repeatUnit.value = customRule.freq;
       repeatInterval.value = customRule.interval;
-      repeatWeekdays.classList.toggle('hidden', customRule.freq !== 'weekly');
+      const monthly = customRule.freq === 'monthly';
+      const byWeekday = monthly && !!(customRule.nth && customRule.nth.length);
+      repeatMonthly.classList.toggle('hidden', !monthly);
+      repeatMonthBy.options[0].textContent = `day ${date.getDate()}`;
+      repeatMonthBy.value = byWeekday ? 'weekday' : 'day';
+      repeatNth.classList.toggle('hidden', !byWeekday);
+      if (byWeekday) {
+        repeatNth.replaceChildren(...Recurrence.NTH.map((k) => {
+          const on = customRule.nth.includes(k);
+          const b = make('button', `weekday nth${on ? ' selected' : ''}`, k === -1 ? 'Last' : Recurrence.nthWord(k));
+          b.type = 'button';
+          b.title = k === -1 ? 'The last one in the month' : `The ${Recurrence.nthWord(k)} one in the month`;
+          b.setAttribute('aria-pressed', String(on));
+          b.addEventListener('click', () => {
+            const set = new Set(customRule.nth);
+            if (set.has(k) && set.size > 1) set.delete(k); else set.add(k);
+            customRule.nth = Recurrence.NTH.filter((n) => set.has(n));
+            renderRepeat();
+          });
+          return b;
+        }));
+      }
+      repeatWeekdays.classList.toggle('hidden', customRule.freq !== 'weekly' && !byWeekday);
       const chosen = customRule.weekdays && customRule.weekdays.length ? customRule.weekdays : [date.getDay()];
       repeatWeekdays.replaceChildren(...WEEKDAY_LETTERS.map((letter, w) => {
         const b = make('button', `weekday${chosen.includes(w) ? ' selected' : ''}`, letter);
@@ -306,8 +334,8 @@ const TaskDialog = (() => {
     if (endType.value === 'until' && !endUntil.value) endUntil.value = Dates.iso(Dates.addDays(date, 30));
 
     const locked = repeatLocked();
-    for (const el of [repeatSelect, repeatInterval, repeatUnit, endType, endUntil, endCount]) el.disabled = locked;
-    for (const b of repeatWeekdays.querySelectorAll('button')) b.disabled = locked;
+    for (const el of [repeatSelect, repeatInterval, repeatUnit, repeatMonthBy, endType, endUntil, endCount]) el.disabled = locked;
+    for (const b of [...repeatWeekdays.querySelectorAll('button'), ...repeatNth.querySelectorAll('button')]) b.disabled = locked;
 
     repeatSummary.textContent = locked
       ? 'Repeat settings can only be changed for all occurrences.'
@@ -524,6 +552,7 @@ const TaskDialog = (() => {
 
   function close() {
     ColorPicker.close();
+    TimePicker.close(false);
     modal.classList.add('hidden');
     togglePicker(false);
     editingId = null;
@@ -678,7 +707,8 @@ const TaskDialog = (() => {
       }
     });
 
-    // Time
+    // Time: typed, or picked on the clock that opens beside the box
+    TimePicker.attach(timeInput);
     timeInput.addEventListener('input', () => { timeClear.classList.toggle('hidden', !timeInput.value); renderDuration(); renderReminders(); });
     timeClear.addEventListener('click', () => { timeInput.value = ''; timeClear.classList.add('hidden'); renderDuration(); renderReminders(); });
 
@@ -704,15 +734,27 @@ const TaskDialog = (() => {
 
     // Repeat
     repeatSelect.addEventListener('change', () => {
+      const before = currentRule();
       repeatPreset = repeatSelect.value;
       repeatTouched = true;
       autoYearly = false;
-      if (repeatPreset === 'custom' && !customRule) customRule = { freq: 'weekly', interval: 1, weekdays: [date.getDay()] };
+      // "Custom..." starts from the choice it replaces, e.g. "the 1st Sunday" -> add the 3rd.
+      if (repeatPreset === 'custom' && !customRule) customRule = before ? { ...before } : { freq: 'weekly', interval: 1, weekdays: [date.getDay()] };
       renderRepeat();
       renderReminders();
     });
     repeatInterval.addEventListener('input', () => { customRule.interval = parseInt(repeatInterval.value, 10) || 1; renderRepeatSummaryOnly(); });
     repeatUnit.addEventListener('change', () => { customRule.freq = repeatUnit.value; renderRepeat(); });
+    repeatMonthBy.addEventListener('change', () => {
+      if (repeatMonthBy.value === 'weekday') {
+        const k = Recurrence.nthOf(date)[0];
+        customRule.nth = [k <= 4 ? k : -1];
+        customRule.weekdays = [date.getDay()];
+      } else {
+        delete customRule.nth;
+      }
+      renderRepeat();
+    });
     endType.addEventListener('change', renderRepeat);
     endUntil.addEventListener('change', renderRepeat);
     endCount.addEventListener('input', renderRepeatSummaryOnly);

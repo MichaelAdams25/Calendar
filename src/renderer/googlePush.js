@@ -113,6 +113,10 @@ const GooglePush = (() => {
     if (s.rule.freq === 'weekly') {
       const days = s.rule.weekdays && s.rule.weekdays.length ? s.rule.weekdays : [start.getDay()];
       rule.push(`BYDAY=${days.map((w) => WEEKDAY[w]).join(',')}`);
+    } else if (Recurrence.byWeekday(s.rule)) {
+      // "1st and 3rd Sunday" -> BYDAY=1SU,3SU ("last" is -1).
+      const days = s.rule.weekdays && s.rule.weekdays.length ? s.rule.weekdays : [start.getDay()];
+      rule.push(`BYDAY=${s.rule.nth.flatMap((k) => days.map((w) => `${k}${WEEKDAY[w]}`)).join(',')}`);
     }
     if (s.end.type === 'until') {
       rule.push(`UNTIL=${s.time ? utcStamp(new Date(`${s.end.until}T23:59:59`)) : compact(s.end.until)}`);

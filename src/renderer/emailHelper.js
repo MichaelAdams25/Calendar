@@ -168,6 +168,7 @@ const EmailHelper = (() => {
     $('email-label').addEventListener('change', (e) => update({ label: e.target.value }));
     $('email-read').addEventListener('change', (e) => update({ includeRead: e.target.checked }));
     $('email-schedule').addEventListener('change', (e) => update({ schedule: e.target.checked }));
+    TimePicker.attach($('email-time'));
     $('email-time').addEventListener('change', (e) => { if (e.target.value) update({ time: e.target.value }); });
     $('email-check').addEventListener('click', check);
 
