@@ -87,9 +87,16 @@ const SuggestDialog = (() => {
     }
     return { folder, problems, items };
   }
+  // The user can hide the "From your helper" tab (and its badge); Settings > AI helpers brings it back.
+  const helperOn = () => Store.settings().suggestions.helperTab;
+  function hideHelper() {
+    category = TaskTemplates[0].id;
+    Store.updateSuggestionSettings({ helperTab: false }); // re-renders through onSettingsChange
+  }
+
   // Still to be decided on (or just added, so it can be undone).
-  const pending = () => helper.items.filter((s) => !Store.suggestionHandled(s.key));
-  const helperShown = () => helper.items
+  const pending = () => (helperOn() ? helper.items.filter((s) => !Store.suggestionHandled(s.key)) : []);
+  const helperShown = () => (helperOn() ? helper.items : [])
     .filter((s) => added.has(s.key) || !Store.suggestionHandled(s.key))
     .map((s) => ({ ...s, sectionId: sectionFor([s.sectionName].filter(Boolean)) }));
 
@@ -174,7 +181,7 @@ const SuggestDialog = (() => {
 
   function renderCategories() {
     const n = pending().length;
-    const tabs = [{ id: HELPER, label: n ? `From your helper (${n})` : 'From your helper' }, ...TaskTemplates];
+    const tabs = [...(helperOn() ? [{ id: HELPER, label: n ? `From your helper (${n})` : 'From your helper' }] : []), ...TaskTemplates];
     $('suggest-categories').replaceChildren(...tabs.map((c) => {
       const on = !search.value.trim() && c.id === category;
       const b = button(`pill${on ? ' selected' : ''}`, c.label, () => { category = c.id; search.value = ''; list.scrollTop = 0; render(); });
@@ -195,6 +202,7 @@ const SuggestDialog = (() => {
   function render() {
     renderBadge();
     if (!isOpen()) return;
+    if (category === HELPER && !helperOn()) category = TaskTemplates[0].id;
     renderCategories();
     const today = new Date();
     $('suggest-today').classList.toggle('selected', Dates.sameDay(day, today));
@@ -215,6 +223,7 @@ const SuggestDialog = (() => {
       rows.push(make('p', 'g-text', 'Nothing found. Try another word, or use Create Task.'));
     }
     list.replaceChildren(...rows);
+    $('suggest-hide-helper').classList.toggle('hidden', words.length > 0 || category !== HELPER);
   }
 
   function renderBadge() {
@@ -242,6 +251,12 @@ const SuggestDialog = (() => {
     $('open-suggest').addEventListener('click', open);
     $('suggest-close').addEventListener('click', close);
     $('suggest-done').addEventListener('click', close);
+    $('suggest-hide-helper').addEventListener('click', hideHelper);
+    const showToggle = $('suggest-helper-tab');
+    const syncToggle = () => { showToggle.checked = helperOn(); };
+    showToggle.addEventListener('change', () => Store.updateSuggestionSettings({ helperTab: showToggle.checked }));
+    Store.onSettingsChange(() => { syncToggle(); render(); });
+    syncToggle();
     modal.addEventListener('mousedown', (e) => { if (e.target === modal) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) close(); });
     search.addEventListener('input', () => { list.scrollTop = 0; render(); });

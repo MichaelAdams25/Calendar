@@ -182,7 +182,10 @@
       </div>
       <div id="suggest-categories" class="pill-group" role="group" aria-label="Kinds of tasks"></div>
       <div id="suggest-list" class="suggest-list"></div>
-      <footer class="suggest-foot"><button type="button" id="suggest-done" class="g-btn primary">Done</button></footer>
+      <footer class="suggest-foot">
+        <button type="button" id="suggest-hide-helper" class="link-btn hidden" title="Hides the &quot;From your helper&quot; tab and its badge">Hide this option in the future - It will be reactivatable in the Settings tab</button>
+        <button type="button" id="suggest-done" class="g-btn primary">Done</button>
+      </footer>
     </div>
   </div>
 
@@ -387,6 +390,9 @@
           </section>
           <section id="settings-email" class="settings-page hidden" aria-labelledby="settings-email-title">
             <h3 id="settings-email-title">AI helpers</h3>
+            <span class="field-label">Suggested Tasks</span>
+            <label class="art-toggle"><input type="checkbox" id="suggest-helper-tab"> Show "From your helper" in Suggested Tasks</label>
+            <p class="g-hint">Off: the tab and the count on the Suggested Tasks button are hidden. A helper's suggestions are kept and show again when you turn this back on.</p>
             <span class="field-label">Helpers on this PC</span>
             <div id="helper-list" class="helper-list"></div>
             <p id="helper-problem" class="g-error hidden" role="alert"></p>

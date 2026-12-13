@@ -24,7 +24,8 @@
 //                             "plain": { "color", "color2", "style", "opacity" } },   // see bannerColors.js
 //                 "layout": { "start": "day"|"one"|"month"|"year" },
 //                 "cards": { "opacity": 10-100, "sort": "section"|"time" },
-//                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool } },
+//                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool },
+//                 "suggestions": { "helperTab": bool } },   // false = "From your helper" hidden in Suggested Tasks
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -75,6 +76,7 @@ const Store = (() => {
     const plain = banner.plain || {};
     const layout = (s && s.layout) || {};
     const cards = (s && s.cards) || {};
+    const suggestions = (s && s.suggestions) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
@@ -94,6 +96,7 @@ const Store = (() => {
       },
       layout: { start: ['day', 'one', 'month', 'year'].includes(layout.start) ? layout.start : 'day' },
       text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
+      suggestions: { helperTab: suggestions.helperTab !== false },
     };
   }
   function cleanGsync(g) {
@@ -628,6 +631,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateSuggestionSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, suggestions: { ...data.settings.suggestions, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
 
   // What was last sent to Google (saved without redrawing anything).
   const gsync = () => data.gsync;
@@ -679,7 +687,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

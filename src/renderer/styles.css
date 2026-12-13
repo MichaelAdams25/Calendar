@@ -1305,7 +1305,10 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .email-scope { display: flex; flex-direction: column; gap: 8px; }
 .email-scope > .text-input { margin-left: 34px; max-width: 340px; padding-block: 7px; }
 .email-rules { margin: 0; padding-left: 20px; color: #c9ccd4; font-size: calc(13px * var(--text-scale)); line-height: 1.5; }
-.suggest-foot { display: flex; justify-content: flex-end; }
+.suggest-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.suggest-foot .link-btn { margin-right: auto; padding: 4px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: calc(12.5px * var(--text-scale)); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.suggest-foot .link-btn:hover, .suggest-foot .link-btn:focus-visible { color: var(--text); }
+.suggest-foot .link-btn.hidden { display: none; }
 
 /* ---- Settings window ---- */
 .modal-card.settings-card { width: min(800px, calc(100vw - 40px)); height: min(580px, calc(100vh - 60px)); display: flex; flex-direction: column; overflow: hidden; }
