@@ -1,7 +1,8 @@
 # Android version
 
 The Android version of Daystar Calendar is a **separate project** next to this one:
-`../CalendarAndroid` (its own folder and Git repository), so nothing done for Android
+`../CalendarAndroid` (its own folder and Git repository, on GitHub at
+https://github.com/MichaelAdams25/AndroidCalendar), so nothing done for Android
 can change this desktop app.
 
 Its living checklist is `CalendarAndroid/ANDROID-TODO.md`, and its notes are

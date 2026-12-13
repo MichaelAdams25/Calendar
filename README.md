@@ -89,6 +89,6 @@ They are kept up to date as the app grows.
 ## Planned
 
 - The Android version, under way as a separate project next to this one
-  (`../CalendarAndroid`; see [ANDROID-TODO.md](ANDROID-TODO.md)).
+  ([AndroidCalendar](https://github.com/MichaelAdams25/AndroidCalendar); see [ANDROID-TODO.md](ANDROID-TODO.md)).
 - An optional helper that suggests to-dos from emails you have labelled, read-only
   and with your approval for each one. It is built but switched off.
