@@ -45,12 +45,14 @@ const Todos = (() => {
     if (input.value.trim()) Store.addTask(iso, sectionId, input.value);
   }
 
-  function renderBody(body, date, mode) {
+  // options.hideEmpty: leave out categories with no to-dos that day (the Day view's
+  // setting); they're offered as small "+ name" buttons instead, so adding stays one click.
+  function renderBody(body, date, mode, options = {}) {
     body.replaceChildren();
     body.classList.toggle('is-full', mode === 'full');
     if (mode === 'full' && Store.settings().cards.sort === 'time') { renderByTime(body, date); return; }
     renderEvents(body, date, mode);
-    if (mode === 'full') renderFull(body, date);
+    if (mode === 'full') renderFull(body, date, options);
     else renderCompact(body, date);
   }
 
@@ -77,7 +79,7 @@ const Todos = (() => {
     if (mode === 'full') {
       // Google events are read-only; editing turns one into a to-do you control.
       const edit = make('button', 'ev-edit', '✎');
-      edit.title = 'Edit as a to-do (choose a section, importance, reminders…)';
+      edit.title = 'Edit as a to-do (choose a category, importance, reminders…)';
       edit.setAttribute('aria-label', `Edit "${ev.title}" as a to-do`);
       edit.addEventListener('click', () => TaskDialog.open({ event: ev }));
       row.append(edit);
@@ -88,14 +90,16 @@ const Todos = (() => {
 
   // ---- Focused card ----
 
-  function renderFull(body, date) {
+  function renderFull(body, date, { hideEmpty = false } = {}) {
     const iso = Dates.iso(date);
     const tasks = Store.tasksFor(iso);
     const columns = make('div', 'todo-columns'); // two columns when the card is wide enough
-    body.append(columns);
+    const hidden = [];
 
     for (const sec of Store.sections()) {
       const secTasks = sortTasks(tasks.filter((t) => t.sectionId === sec.id));
+      const adding = openAdd && openAdd.date === iso && openAdd.sectionId === sec.id;
+      if (hideEmpty && !secTasks.length && !adding) { hidden.push(sec); continue; }
       const wrap = make('section', 'todo-section');
       wrap.style.setProperty('--sec-color', Store.sectionColor(sec));
 
@@ -124,9 +128,25 @@ const Todos = (() => {
         for (const t of secTasks) ul.append(taskItem(t));
         wrap.append(ul);
       }
-      if (openAdd && openAdd.date === iso && openAdd.sectionId === sec.id) wrap.append(addBox(iso, sec));
+      if (adding) wrap.append(addBox(iso, sec));
       columns.append(wrap);
     }
+
+    if (hidden.length) {
+      const row = make('div', 'hidden-cats');
+      if (!columns.childElementCount) row.append(make('span', 'card-empty', 'No to-dos'));
+      row.append(make('span', 'hidden-cats-label', 'Add to'));
+      for (const sec of hidden) {
+        const b = make('button', 'hidden-cat', `+ ${sec.name}`);
+        b.type = 'button';
+        b.style.setProperty('--sec-color', Store.sectionColor(sec));
+        b.title = `Add a to-do to ${sec.name}`;
+        b.addEventListener('mousedown', (e) => { e.preventDefault(); setOpenAdd({ date: iso, sectionId: sec.id }); });
+        row.append(b);
+      }
+      body.append(row);
+    }
+    body.append(columns);
   }
 
   // ---- Focused card, sorted by time ----
@@ -202,12 +222,14 @@ const Todos = (() => {
     const radios = [...document.querySelectorAll('input[name="card-sort"]')];
     const show = () => { for (const r of radios) r.checked = r.value === Store.settings().cards.sort; };
     for (const r of radios) r.addEventListener('change', () => { if (r.checked) Store.updateCardSettings({ sort: r.value }); });
-    SettingsDialog.addPage({ id: 'sorting', label: 'Sorting', panel: document.getElementById('settings-sorting'), onShow: show });
+    const hideEmpty = document.getElementById('hide-empty-cats');
+    hideEmpty.addEventListener('change', () => Store.updateCardSettings({ hideEmpty: hideEmpty.checked }));
+    SettingsDialog.addPage({ id: 'sorting', label: 'Sorting', panel: document.getElementById('settings-sorting'), onShow: () => { show(); hideEmpty.checked = Store.settings().cards.hideEmpty; } });
 
-    let sort = Store.settings().cards.sort;
+    let sort = `${Store.settings().cards.sort}|${Store.settings().cards.hideEmpty}`;
     Store.onSettingsChange((s) => {
-      if (s.cards.sort === sort) return;
-      sort = s.cards.sort;
+      if (`${s.cards.sort}|${s.cards.hideEmpty}` === sort) return;
+      sort = `${s.cards.sort}|${s.cards.hideEmpty}`;
       setOpenAdd(null); // keeps anything typed in an open add box, then redraws
     });
   }

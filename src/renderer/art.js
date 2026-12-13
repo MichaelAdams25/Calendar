@@ -51,7 +51,7 @@ const Art = (() => {
 
   function bannerImage(date) {
     const { mode, image } = Store.settings().banner;
-    if (mode === 'off') return null;
+    if (mode === 'off' || mode === 'stars') return null; // stars: drawn by StarsUi
     if (mode === 'same') return imageFor(date);
     return all.find((im) => im.name === image) || all[0] || null; // chosen one deleted: the first
   }
@@ -118,7 +118,8 @@ const Art = (() => {
     const im = bannerImage(date);
     fadeBanner(im, step);
     banner.classList.toggle('off', !im);
-    header.classList.toggle('has-banner', !!im);
+    const stars = StarsUi.showBanner(date);
+    header.classList.toggle('has-banner', !!im || stars);
   }
   function show(date, step = 0) {
     for (const fade of dayFaders) fade(imageFor(date), step);

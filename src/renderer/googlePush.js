@@ -80,7 +80,7 @@ const GooglePush = (() => {
     const lines = [];
     if (f.notes) lines.push(f.notes, '');
     if (f.subtasks.length) lines.push(...f.subtasks.map((s) => `${s.done ? '☑' : '☐'} ${s.text}`), '');
-    lines.push(`Section: ${sec ? sec.name : '-'}${f.importance !== 'none' ? ` · Importance: ${DayTheme.level(f.importance).label}` : ''}`);
+    lines.push(`Category: ${sec ? sec.name : '-'}${f.importance !== 'none' ? ` · Importance: ${DayTheme.level(f.importance).label}` : ''}`);
     // All-day events can't show a length, so write it down.
     if (f.duration && !f.time) lines.push(`Estimated time: ${Durations.label(f.duration)}`);
     lines.push('Added by the Calendar app. Edit it there; changes made here are not copied back.');

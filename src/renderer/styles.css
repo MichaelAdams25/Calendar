@@ -134,7 +134,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .banner-layer .art-slide { inset: 0 -40px; filter: grayscale(var(--art-gray)) brightness(0.9); -webkit-mask-image: none; mask-image: none; }
 /* Darker behind the clock, so it stays readable on bright pictures. */
 .banner-layer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 19, 24, 0.72), rgba(18, 19, 24, 0.35) 42%, rgba(18, 19, 24, 0.08)); opacity: var(--art-opacity); }
-.clock-bar > :not(.banner-layer) { position: relative; z-index: 1; }
+.clock-bar > :not(.banner-layer):not(.banner-stars) { position: relative; z-index: 1; }
 .clock-bar.has-banner .clock { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9); }
 .clock-bar.has-banner .clock-zone { color: #d5d9e2; }
 .clock-bar.has-banner .view-toggle button:not(.active) { color: #c3c8d3; }
@@ -645,7 +645,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .day-card.is-focus .card-inner {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto auto 1fr;
   column-gap: 0.55em;
 }
 .day-card.is-focus .card-day { grid-column: 1; grid-row: 1 / span 2; font-size: 3.1em; margin-top: 0; line-height: 1; align-self: center; }
@@ -653,7 +653,8 @@ main { flex: 1; min-height: 0; display: flex; }
 .day-card.is-focus .card-month { grid-column: 2; grid-row: 2; align-self: start; }
 .day-card.is-focus .card-holidays { grid-column: 1 / -1; grid-row: 3; }
 .day-card.is-focus .card-sky { grid-column: 1 / -1; grid-row: 4; }
-.day-card.is-focus .card-body { grid-column: 1 / -1; grid-row: 5; }
+.day-card.is-focus .card-weather { grid-column: 1 / -1; grid-row: 5; }
+.day-card.is-focus .card-body { grid-column: 1 / -1; grid-row: 6; }
 
 /* Future cards are partly covered on their left by the nearer card,
    so their text sits on the right where it stays visible. */
@@ -1497,3 +1498,60 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .cell-moon .moon-icon.major .moon-dark { stroke: color-mix(in srgb, var(--moon-lit) 70%, transparent); stroke-width: 1.4; }
 /* Short cells (large text): keep holiday and event lines whole; the bottom line gets cut off first. */
 .day > .cell-holiday, .day > .cell-event, .day > .cell-more { flex: none; }
+
+/* Day view: categories with no to-dos, when hidden (Settings > Sorting) */
+.hidden-cats { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.45em; margin-bottom: 0.7em; font-size: calc(0.62em * var(--text-scale)); }
+.hidden-cats .card-empty { flex-basis: 100%; margin-bottom: 0.3em; }
+.hidden-cats-label { color: var(--muted); }
+.hidden-cat { --sec-color: var(--accent); padding: 0.2em 0.75em; border: 1px solid color-mix(in srgb, var(--sec-color) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--sec-color) 10%, transparent); color: var(--sec-color); font: inherit; cursor: pointer; }
+.hidden-cat:hover { background: color-mix(in srgb, var(--sec-color) 22%, transparent); }
+
+/* ---- Weather on day cards (weather.js) ---- */
+.card-weather:empty { display: none; }
+.card-weather { margin-top: 0.4em; }
+.weather-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; font-size: calc(0.7em * var(--text-scale)); color: #c9ccd4; font-variant-numeric: tabular-nums; }
+.day-card.is-future .weather-line { justify-content: flex-end; }
+.weather-temps, .weather-rain { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+.weather-hi { color: #ffcf8a; font-weight: 600; }
+.weather-lo { color: #9cc4ff; }
+.weather-sep { color: var(--muted); }
+.weather-rain.likely { color: #8fc1ff; font-weight: 600; }
+.weather-icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.weather-icon .w-sun { fill: var(--sun); stroke: none; }
+.weather-icon .w-ray { stroke: var(--sun); }
+.weather-icon .w-cloud { fill: #c9ced8; stroke: none; }
+.weather-icon .w-drop { stroke: #7fb3ff; }
+.weather-icon .w-flake { stroke: #e8f1ff; stroke-width: 2.6; }
+.weather-icon .w-bolt { stroke: #ffd166; }
+.weather-icon .w-drop-fill { fill: #7fb3ff; }
+.weather-icon.drop { width: 0.95em; height: 0.95em; }
+/* Cards behind the front one: just the temperatures and the rain chance. */
+.day-card:not(.is-focus) .weather-word { display: none; }
+.day-card:not(.is-focus) .weather-line { gap: 0.2em 0.6em; }
+.weather-box { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.weather-box.hidden { display: none; }
+
+/* ---- Constellations (starsUi.js) ---- */
+.star-chart { display: block; width: 100%; height: 100%; }
+.star-lines line { stroke: #9fb6e0; stroke-width: 0.8; stroke-linecap: round; opacity: 0.45; }
+.star-dots circle { fill: #dfe8ff; opacity: 0.85; }
+.star-dots circle.bright { fill: #fff; filter: drop-shadow(0 0 2px rgba(200, 220, 255, 0.9)); }
+.star-names text { fill: #b9c8e6; font-size: 9.5px; letter-spacing: 0.04em; opacity: 0.75; }
+.star-caption { fill: #9aa6bf; font-size: 9px; letter-spacing: 0.05em; opacity: 0.7; }
+
+/* On day cards: faint, across the top, fading out downwards. */
+.card-stars { position: absolute; z-index: -1; left: 0; right: 0; top: 0.45em; height: 42%; pointer-events: none; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.card-stars:empty { display: none; }
+.day-card:not(.is-focus) .card-stars { opacity: 0.4; }
+
+/* Banner: a night-blue sky behind the clock, following Banner opacity. */
+.banner-stars { --stars-opacity: 0.6; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity 400ms ease;
+  background: linear-gradient(180deg, color-mix(in srgb, #0b1430 calc(var(--stars-opacity) * 100%), transparent), color-mix(in srgb, #1a2547 calc(var(--stars-opacity) * 100%), transparent)); }
+.banner-stars.off { opacity: 0; }
+.banner-stars .star-chart { opacity: calc(0.35 + var(--stars-opacity) * 0.65); }
+.banner-stars .star-names text { font-size: 10.5px; }
+.inline-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.card-stars .star-names text { opacity: 0.6; }
+.sky-stars { color: #b9c8e6; white-space: nowrap; }
+.day-card:not(.is-focus) .sky-stars { display: none; }

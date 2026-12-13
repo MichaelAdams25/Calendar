@@ -101,6 +101,8 @@ scheduleTick();
 // Load saved sections, to-dos and synced Google events before drawing the views.
 Promise.all([Store.load(), GCal.init()]).then(() => {
   SkyUi.init(); // before the views, which listen to it
+  Weather.init();
+  StarsUi.init();
   DayView.init();
   MonthView.init({
     pickDay: (date) => { DayView.setFocus(date); showView('day'); },

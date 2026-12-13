@@ -76,6 +76,7 @@ const DayView = (() => {
     el.className = 'day-card';
     el.innerHTML = `
       <div class="card-band"></div>
+      <div class="card-stars" aria-hidden="true"></div>
       <button type="button" class="card-tab"><span class="card-tab-arrow"></span><span class="card-tab-label"></span></button>
       <div class="card-inner">
         <div class="card-head">
@@ -86,11 +87,12 @@ const DayView = (() => {
         <div class="card-month"></div>
         <div class="card-sort" role="group" aria-label="Sort to-dos by">
           <span>Sort by</span>
-          <button type="button" data-sort="section">Section</button>
+          <button type="button" data-sort="section">Category</button>
           <button type="button" data-sort="time">Time</button>
         </div>
         <ul class="card-holidays"></ul>
         <div class="card-sky"></div>
+        <div class="card-weather"></div>
         <div class="card-body"></div>
       </div>`;
     el.addEventListener('click', () => setFocus(el._date));
@@ -105,10 +107,11 @@ const DayView = (() => {
   // Redraw a card's to-do list only when something it shows has changed.
   function fillBody(el, date, offset) {
     const mode = offset === 0 ? 'full' : 'compact';
-    const stamp = `${mode}|${Store.version}|${Todos.uiVersion}|${GCal.version}`;
+    const { hideEmpty } = Store.settings().cards;
+    const stamp = `${mode}|${Store.version}|${Todos.uiVersion}|${GCal.version}|${hideEmpty}`;
     if (el._bodyStamp === stamp) return;
     el._bodyStamp = stamp;
-    Todos.renderBody(el.querySelector('.card-body'), date, mode);
+    Todos.renderBody(el.querySelector('.card-body'), date, mode, { hideEmpty }); // Day view only
   }
 
   function fillCard(el, date, today) {
@@ -129,8 +132,15 @@ const DayView = (() => {
     }));
     const seasonChip = SkyUi.seasonChip(date);
     if (seasonChip) list.append(seasonChip);
-    const sky = SkyUi.line(date);
+    let sky = SkyUi.line(date);
+    const starsNote = StarsUi.note(date);
+    if (starsNote) {
+      if (!sky) { sky = document.createElement('div'); sky.className = 'sky-line'; }
+      sky.append(starsNote);
+    }
     el.querySelector('.card-sky').replaceChildren(...(sky ? [sky] : []));
+    const weather = Weather.line(date); // Days view only
+    el.querySelector('.card-weather').replaceChildren(...(weather ? [weather] : []));
     el.classList.toggle('has-federal-holiday', holidays.some((h) => h.type === 'federal'));
     el.style.setProperty('--card-accent', DayTheme.resolve(date));
   }
@@ -215,6 +225,7 @@ const DayView = (() => {
         el.classList.remove('no-anim');
       }
       fillCard(el, date, today);
+      StarsUi.fillCard(el.querySelector('.card-stars'), date, offset === 0);
       fillBody(el, date, offset);
       placeCard(el, offset, g);
     }
@@ -282,6 +293,8 @@ const DayView = (() => {
     Store.onChange(() => render());
     GCal.onChange(() => render());
     SkyUi.onChange(() => render({ animate: false }));
+    Weather.onChange(() => render({ animate: false }));
+    StarsUi.onChange(() => render({ animate: false }));
     Store.onSettingsChange(applyCardOpacity);
     applyCardOpacity();
     render({ animate: false });

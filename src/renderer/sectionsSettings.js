@@ -1,4 +1,4 @@
-// Settings page "Sections": rename, add, reorder, recolour and delete to-do sections.
+// Settings page "Categories" (called sections in the code and data): rename, add, reorder, recolour and delete them.
 
 const SectionsSettings = (() => {
   const PAGE = 'sections';
@@ -36,7 +36,7 @@ const SectionsSettings = (() => {
       const name = make('input', 'section-name');
       name.value = sec.name;
       name.maxLength = 40;
-      name.setAttribute('aria-label', 'Section name');
+      name.setAttribute('aria-label', 'Category name');
       const commit = () => {
         const v = name.value.trim();
         if (!v) { name.value = sec.name; return; }
@@ -62,11 +62,11 @@ const SectionsSettings = (() => {
 
       const del = make('button', 'section-btn section-del', 'Delete');
       del.disabled = secs.length <= 1;
-      del.title = secs.length <= 1 ? 'You need at least one section' : 'Delete section';
+      del.title = secs.length <= 1 ? 'You need at least one category' : 'Delete category';
       del.addEventListener('click', () => {
         const msg = n
-          ? `Delete the "${sec.name}" section and its ${n === 1 ? 'to-do' : `${n} to-dos`}? This can't be undone.`
-          : `Delete the "${sec.name}" section?`;
+          ? `Delete the "${sec.name}" category and its ${n === 1 ? 'to-do' : `${n} to-dos`}? This can't be undone.`
+          : `Delete the "${sec.name}" category?`;
         if (window.confirm(msg)) Store.deleteSection(sec.id);
       });
 
@@ -76,14 +76,14 @@ const SectionsSettings = (() => {
   }
 
   function init() {
-    SettingsDialog.addPage({ id: PAGE, label: 'Sections', panel: document.getElementById('settings-sections'), onShow: render });
+    SettingsDialog.addPage({ id: PAGE, label: 'Categories', panel: document.getElementById('settings-sections'), onShow: render });
 
     // Colour for the next new section (null = automatic green-blue shade).
     const newSwatch = document.getElementById('section-add-color');
     const showNewColor = () => {
       newSwatch.style.setProperty('--sec-color', newColor || 'hsl(170 65% 72%)');
       newSwatch.classList.toggle('is-auto', !newColor);
-      newSwatch.title = newColor ? 'Colour for the new section' : 'Colour for the new section (automatic green–blue)';
+      newSwatch.title = newColor ? 'Colour for the new category' : 'Colour for the new category (automatic green–blue)';
     };
     newSwatch.addEventListener('click', () => ColorPicker.open(newSwatch, {
       current: newColor,

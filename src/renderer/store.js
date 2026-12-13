@@ -20,12 +20,14 @@
 //   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
 //   "suggestionLog": { "<key>": handledAtMs },                       // a helper's suggestions that were added or dismissed
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off", "image": file name, "opacity": 0-100,
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off"|"stars", "image": file name, "opacity": 0-100,
 //                             "plain": { "color", "color2", "style", "opacity" } },   // see bannerColors.js
 //                 "layout": { "start": "day"|"one"|"month"|"year" },
-//                 "cards": { "opacity": 10-100, "sort": "section"|"time" },
+//                 "cards": { "opacity": 10-100, "sort": "section"|"time", "hideEmpty": bool (Day view only) },
 //                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool },
 //                 "suggestions": { "helperTab": bool },
+//                 "stars": { "cards": bool },   // constellations behind the top of the day cards (starsUi.js); banner mode "stars" = night sky
+//                 "weather": { "enabled": bool, "unit": "f"|"c" },   // forecast on the day cards (weather.js)
 //                 "sky": { "moon": bool, "seasons": bool, "sun": bool, "place": { "label", "lat", "lon" } | null } },  // see skyUi.js   // false = "From your helper" hidden in Suggested Tasks
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
@@ -85,14 +87,16 @@ const Store = (() => {
     const cards = (s && s.cards) || {};
     const suggestions = (s && s.suggestions) || {};
     const sky = (s && s.sky) || {};
+    const weather = (s && s.weather) || {};
+    const stars = (s && s.stars) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
       art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
-      cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section' },
+      cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section', hideEmpty: cards.hideEmpty === true },
       googlePush: { enabled: gp.enabled !== false },
       banner: {
-        mode: ['same', 'own', 'off'].includes(banner.mode) ? banner.mode : 'same',
+        mode: ['same', 'own', 'off', 'stars'].includes(banner.mode) ? banner.mode : 'same',
         image: typeof banner.image === 'string' ? banner.image : '',
         opacity: percent(banner.opacity, 0, 60),
         plain: {
@@ -105,6 +109,8 @@ const Store = (() => {
       layout: { start: ['day', 'one', 'month', 'year'].includes(layout.start) ? layout.start : 'day' },
       text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
       suggestions: { helperTab: suggestions.helperTab !== false },
+      stars: { cards: stars.cards === true },
+      weather: { enabled: weather.enabled === true, unit: weather.unit === 'c' ? 'c' : 'f' },
       sky: { moon: sky.moon === true, seasons: sky.seasons === true, sun: sky.sun === true, place: cleanPlace(sky.place) },
     };
   }
@@ -640,6 +646,16 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateStarsSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, stars: { ...data.settings.stars, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
+  function updateWeatherSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, weather: { ...data.settings.weather, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateSkySettings(patch) {
     data.settings = cleanSettings({ ...data.settings, sky: { ...data.settings.sky, ...patch } });
     persist();
@@ -701,7 +717,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

@@ -105,7 +105,7 @@ const TaskDialog = (() => {
     if (!secs.some((s) => s.id === sectionId)) sectionId = secs[0] && secs[0].id;
     sectionsBox.replaceChildren(...secs.map((s) =>
       pill(s.name, Store.sectionColor(s), s.id === sectionId, () => pickSection(s))));
-    const add = make('button', 'pill add', '+ New section');
+    const add = make('button', 'pill add', '+ New category');
     add.type = 'button';
     add.addEventListener('click', () => toggleNewSection(true));
     sectionsBox.append(add);
@@ -123,7 +123,7 @@ const TaskDialog = (() => {
     newSectionColor = c;
     newSectionSwatch.style.setProperty('--sec-color', c || AUTO_COLOR);
     newSectionSwatch.classList.toggle('is-auto', !c);
-    newSectionSwatch.title = c ? 'Colour for the new section' : 'Colour for the new section (automatic green–blue)';
+    newSectionSwatch.title = c ? 'Colour for the new category' : 'Colour for the new category (automatic green–blue)';
   }
   const newSectionOpen = () => !newSection.classList.contains('hidden');
   function toggleNewSection(show) {
@@ -569,7 +569,7 @@ const TaskDialog = (() => {
     const text = textInput.value.trim();
     if (!text) { showError('Give the task a name.'); textInput.focus(); return; }
     if (newSectionOpen() && newSectionName.value.trim()) addNewSection(); // typed but not added yet
-    if (!sectionId) { showError('Choose a section.'); return; }
+    if (!sectionId) { showError('Choose a category.'); return; }
     if (Number.isNaN(date.getTime())) { showError('Choose a valid date.'); return; }
     const duration = currentDuration();
     if (duration === null) { showError('Enter a duration in whole minutes, up to 7 days, or clear it.'); durHours.focus(); return; }

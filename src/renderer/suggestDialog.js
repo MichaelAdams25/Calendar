@@ -81,7 +81,7 @@ const SuggestDialog = (() => {
           importance: Store.IMPORTANCE.includes(s.importance) ? s.importance : 'none',
           time: /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time) ? s.time : '',
           subtasks: (Array.isArray(s.subtasks) ? s.subtasks : []).map((x) => str(x, 200)).filter(Boolean).slice(0, 20),
-          sectionName: str(s.section, 40),
+          sectionName: str(s.section, 40) || str(s.category, 40),
         });
       }
     }

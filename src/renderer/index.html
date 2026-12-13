@@ -13,6 +13,7 @@
       <div class="art-slide"></div>
       <div class="art-slide"></div>
     </div>
+    <div id="banner-stars" class="banner-stars off" aria-hidden="true"></div>
     <div class="header-left">
       <div class="clock">
         <div class="clock-time" id="clock-time">--:--:--</div>
@@ -24,7 +25,7 @@
     </div>
     <div class="header-actions">
       <button id="open-google" class="header-btn google-btn"><span class="status-dot"></span>Google</button>
-      <button id="open-settings" class="header-btn" title="Sections, background, sorting and text">Settings</button>
+      <button id="open-settings" class="header-btn" title="Categories, background, sorting and text">Settings</button>
       <div class="view-toggle" role="tablist">
         <button id="show-one" role="tab">One-Page</button>
         <button id="show-day" class="active" role="tab">Days</button>
@@ -94,7 +95,7 @@
               <div id="op-sky" class="op-sky"></div>
               <div class="card-sort" role="group" aria-label="Sort to-dos by">
                 <span>Sort by</span>
-                <button type="button" data-sort="section">Section</button>
+                <button type="button" data-sort="section">Category</button>
                 <button type="button" data-sort="time">Time</button>
               </div>
             </div>
@@ -210,12 +211,12 @@
       <div id="task-origin" class="origin-box hidden"></div>
 
       <div class="field">
-        <span class="field-label" id="task-section-label">Section</span>
+        <span class="field-label" id="task-section-label">Category</span>
         <div id="task-sections" class="pill-group" role="radiogroup" aria-labelledby="task-section-label"></div>
         <div id="task-new-section" class="section-add new-section hidden">
-          <button type="button" id="task-new-section-color" class="section-swatch" aria-label="Colour for the new section"></button>
-          <input id="task-new-section-name" placeholder="New section name" maxlength="40" aria-label="New section name">
-          <button type="button" id="task-new-section-add">Add section</button>
+          <button type="button" id="task-new-section-color" class="section-swatch" aria-label="Colour for the new category"></button>
+          <input id="task-new-section-name" placeholder="New category name" maxlength="40" aria-label="New category name">
+          <button type="button" id="task-new-section-add">Add category</button>
           <button type="button" id="task-new-section-cancel" class="plain">Cancel</button>
         </div>
       </div>
@@ -348,13 +349,13 @@
         <nav id="settings-nav" class="settings-nav" aria-label="Settings pages"></nav>
         <div id="settings-pages" class="settings-pages">
           <section id="settings-sections" class="settings-page hidden" aria-labelledby="settings-sections-title">
-            <h3 id="settings-sections-title">Sections</h3>
+            <h3 id="settings-sections-title">Categories</h3>
             <p class="modal-hint">Edit a name to rename it. Click a colour dot to pick a colour, or leave it on Automatic for the green&ndash;blue shades.</p>
             <ul id="sections-list" class="sections-list"></ul>
             <form id="section-add-form" class="section-add">
-              <button type="button" id="section-add-color" class="section-swatch" aria-label="Colour for the new section"></button>
-              <input id="section-add-input" placeholder="New section name" maxlength="40" aria-label="New section name">
-              <button type="submit">Add section</button>
+              <button type="button" id="section-add-color" class="section-swatch" aria-label="Colour for the new category"></button>
+              <input id="section-add-input" placeholder="New category name" maxlength="40" aria-label="New category name">
+              <button type="submit">Add category</button>
             </form>
           </section>
           <section id="settings-background" class="settings-page hidden" aria-labelledby="settings-background-title">
@@ -370,6 +371,7 @@
               <label><input type="radio" name="banner-mode" value="same"> Same as the background</label>
               <label><input type="radio" name="banner-mode" value="own"> Its own picture</label>
               <label><input type="radio" name="banner-mode" value="off"> Plain</label>
+              <label><input type="radio" name="banner-mode" value="stars"> Night sky (constellations)</label>
             </div>
             <div id="banner-plain" class="banner-plain hidden">
               <div id="banner-ready" class="banner-ready" role="group" aria-label="Ready-made banner colours"></div>
@@ -408,7 +410,7 @@
             <p class="g-hint">The first day of each season, with the exact time, in every view.</p>
             <label class="art-toggle"><input type="checkbox" id="sky-sun"> Sunrise and sunset</label>
             <div id="sky-place-box" class="sky-place-box">
-              <span class="field-label" id="sky-place-label">Your location</span>
+              <span class="field-label" id="sky-place-label">Your location (for sunrise, sunset and weather)</span>
               <input id="sky-place" class="text-input" list="sky-places" placeholder="Start typing a city" aria-labelledby="sky-place-label" autocomplete="off">
               <datalist id="sky-places"></datalist>
               <p id="sky-place-now" class="date-summary"></p>
@@ -424,6 +426,22 @@
                 <p id="sky-coords-error" class="g-error hidden" role="alert"></p>
               </details>
               <p class="g-hint">Times are shown in this PC's time zone. Your location is only saved on this PC.</p>
+            </div>
+            <div class="weather-box">
+              <span class="field-label">Constellations</span>
+              <label class="art-toggle"><input type="checkbox" id="stars-cards"> Show the evening constellations across the top of the day cards</label>
+              <p class="g-hint">The sky at 9 PM on each day, for your location (or your time zone if none is chosen), so it changes through the year. The front card names them and the season.</p>
+              <p class="g-hint">For the top banner, choose <button type="button" id="stars-banner-link" class="inline-link">Night sky under Background and Images</button>.</p>
+            </div>
+            <div id="weather-box" class="weather-box">
+              <span class="field-label">Weather</span>
+              <label class="art-toggle"><input type="checkbox" id="weather-enabled"> Show the forecast on the day cards</label>
+              <p class="g-hint">High and low temperature and the chance of rain, in the Days view only, for about two weeks ahead. The forecast comes from Open-Meteo.com, which is sent only your location's coordinates, rounded to about 1 km.</p>
+              <div class="inline-row" role="radiogroup" aria-label="Temperature unit">
+                <label class="art-toggle"><input type="radio" name="weather-unit" value="f"> Fahrenheit</label>
+                <label class="art-toggle"><input type="radio" name="weather-unit" value="c"> Celsius</label>
+              </div>
+              <p id="weather-status" class="date-summary" aria-live="polite"></p>
             </div>
           </section>
           <section id="settings-email" class="settings-page hidden" aria-labelledby="settings-email-title">
@@ -476,9 +494,11 @@
             <h3 id="settings-sorting-title">Sorting</h3>
             <p class="g-text">How to-dos are listed on the front day card. You can also switch this on the card itself when it's expanded.</p>
             <label class="sort-choice"><input type="radio" name="card-sort" value="section">
-              <span><b>By section</b><small>Grouped by section, most important first.</small></span></label>
+              <span><b>By category</b><small>Grouped by category, most important first.</small></span></label>
             <label class="sort-choice"><input type="radio" name="card-sort" value="time">
               <span><b>By time</b><small>High and critical to-dos without a time first, then everything with a time from early to late, then the other to-dos by importance.</small></span></label>
+            <label class="art-toggle"><input type="checkbox" id="hide-empty-cats"> Hide categories with no to-dos on the day cards</label>
+            <p class="g-hint">Only in the Days view, when sorted by category. Hidden ones are listed as small "+ name" buttons so you can still add to them.</p>
           </section>
         </div>
       </div>
@@ -503,6 +523,7 @@
   <script src="durations.js"></script>
   <script src="holidays.js"></script>
   <script src="sky.js"></script>
+  <script src="stars.js"></script>
   <script src="places.js"></script>
   <script src="recurrence.js"></script>
   <script src="store.js"></script>
@@ -510,6 +531,8 @@
   <script src="googleDialog.js"></script>
   <script src="dayTheme.js"></script>
   <script src="skyUi.js"></script>
+  <script src="weather.js"></script>
+  <script src="starsUi.js"></script>
   <script src="todos.js"></script>
   <script src="colorPicker.js"></script>
   <script src="sectionsSettings.js"></script>

@@ -199,7 +199,6 @@ const SkyUi = (() => {
     $('sky-moon').checked = s.moon;
     $('sky-seasons').checked = s.seasons;
     $('sky-sun').checked = s.sun;
-    $('sky-place-box').classList.toggle('dim', !s.sun);
     if (document.activeElement !== $('sky-place')) $('sky-place').value = s.place && Places.find(s.place.label) ? s.place.label : '';
     if (document.activeElement !== $('sky-lat')) $('sky-lat').value = s.place ? s.place.lat : '';
     if (document.activeElement !== $('sky-lon')) $('sky-lon').value = s.place ? s.place.lon : '';

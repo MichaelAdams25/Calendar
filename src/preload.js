@@ -20,6 +20,11 @@ contextBridge.exposeInMainWorld('calendarApi', {
     onChanged: (callback) => ipcRenderer.on('art:changed', (_e, payload) => callback(payload)),
   },
 
+  // Weather forecast for the Days view (Open-Meteo; sends only rounded coordinates)
+  weather: {
+    get: (query) => ipcRenderer.invoke('weather:get', query),
+  },
+
   // To-dos suggested by a helper (JSON files in the "suggestions" folder next to the app)
   suggestions: {
     list: () => ipcRenderer.invoke('suggestions:list'),

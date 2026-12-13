@@ -14,6 +14,7 @@ const { registerSuggestions } = require('./suggestions');
 const { registerAiHelpers } = require('./aiHelpers');
 const { registerEmailHelper } = require('./emailHelper');
 const { registerArtScheme, registerArt } = require('./art');
+const { registerWeather } = require('./weather');
 
 registerArtScheme(); // must happen before the app is ready
 
@@ -127,6 +128,7 @@ app.whenReady().then(() => {
   registerGoogle({ getWindow: () => mainWindow });
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });
+  registerWeather();
   const suggestions = registerSuggestions({ getWindow: () => mainWindow });
   const aiHelpers = registerAiHelpers({ getWindow: () => mainWindow });
   registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir, find: () => aiHelpers.find('claude') });

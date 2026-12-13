@@ -47,7 +47,7 @@ Format (UTF-8), for example "email.json":
   remembers that you added or dismissed it, so it isn't offered again.
 - "reason": why it's suggested. Shown to you, not saved in the to-do.
 - "duration": minutes. "importance": none, low, medium, high or critical.
-- "section": the name of one of your sections.
+- "section": the name of one of your categories (Work, School...). "category" works too.
 - A helper may replace its own file whenever it likes. Use one file per helper.
 - Leave out passwords, codes, account numbers and other private details.
 `;
