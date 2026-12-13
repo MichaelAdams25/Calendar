@@ -81,13 +81,14 @@ and `node tools/sample-tasks.js remove` takes them away. Quit the app before run
 | `src/dataStore.js`, `src/notify.js`, `src/weather.js`, `src/art.js` | Saving, notifications and tray, weather, artwork |
 | `tools/` | Icon and placeholder-art generators, sample to-dos |
 | `docs/` | Google setup guide, email helper plan |
-| [`ANDROID-TODO.md`](ANDROID-TODO.md) | Checklist for a possible Android version |
+| [`ANDROID-TODO.md`](ANDROID-TODO.md) | Where the Android version lives |
 
 `CLAUDE.md` (and its copy `AGENTS.md`) has detailed notes on how each part works.
 They are kept up to date as the app grows.
 
 ## Planned
 
-- An Android version, as a separate project ([checklist](ANDROID-TODO.md)).
+- The Android version, under way as a separate project next to this one
+  (`../CalendarAndroid`; see [ANDROID-TODO.md](ANDROID-TODO.md)).
 - An optional helper that suggests to-dos from emails you have labelled, read-only
   and with your approval for each one. It is built but switched off.
