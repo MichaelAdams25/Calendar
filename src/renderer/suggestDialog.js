@@ -88,8 +88,12 @@ const SuggestDialog = (() => {
     return { folder, problems, items };
   }
   // The user can hide the "From your helper" tab (and its badge); Settings > AI helpers brings it back.
-  const helperOn = () => Store.settings().suggestions.helperTab;
+  // While a helper has permission to work (the email helper is switched on, or a check is running) the tab
+  // always shows, so there's never any doubt that it's active.
+  const helperActive = () => { const st = EmailHelper.status; return !!(st && (st.enabled || st.running)); };
+  const helperOn = () => Store.settings().suggestions.helperTab || helperActive();
   function hideHelper() {
+    if (helperActive()) return;
     category = TaskTemplates[0].id;
     Store.updateSuggestionSettings({ helperTab: false }); // re-renders through onSettingsChange
   }
@@ -223,7 +227,7 @@ const SuggestDialog = (() => {
       rows.push(make('p', 'g-text', 'Nothing found. Try another word, or use Create Task.'));
     }
     list.replaceChildren(...rows);
-    $('suggest-hide-helper').classList.toggle('hidden', words.length > 0 || category !== HELPER);
+    $('suggest-hide-helper').classList.toggle('hidden', words.length > 0 || category !== HELPER || helperActive());
   }
 
   function renderBadge() {
@@ -253,7 +257,12 @@ const SuggestDialog = (() => {
     $('suggest-done').addEventListener('click', close);
     $('suggest-hide-helper').addEventListener('click', hideHelper);
     const showToggle = $('suggest-helper-tab');
-    const syncToggle = () => { showToggle.checked = helperOn(); };
+    const syncToggle = () => {
+      const active = helperActive();
+      showToggle.checked = helperOn();
+      showToggle.disabled = active;
+      $('suggest-helper-locked').classList.toggle('hidden', !active);
+    };
     showToggle.addEventListener('change', () => Store.updateSuggestionSettings({ helperTab: showToggle.checked }));
     Store.onSettingsChange(() => { syncToggle(); render(); });
     syncToggle();
@@ -264,7 +273,14 @@ const SuggestDialog = (() => {
     $('suggest-tomorrow').addEventListener('click', () => { day = Dates.addDays(Dates.startOfDay(new Date()), 1); render(); });
     dateInput.addEventListener('change', () => { if (dateInput.value) day = Recurrence.parse(dateInput.value); render(); });
 
-    EmailHelper.onChange(() => { if (isOpen() && category === HELPER) render(); });
+    // Status comes every minute: redraw only the helper tab, or everything when the helper turns on or off.
+    let wasActive = helperActive();
+    EmailHelper.onChange(() => {
+      const active = helperActive();
+      syncToggle();
+      if (active !== wasActive || (isOpen() && category === HELPER)) render(); else renderBadge();
+      wasActive = active;
+    });
 
     if (!api) return;
     const take = (payload) => { helper = cleanHelper(payload || {}); render(); };
