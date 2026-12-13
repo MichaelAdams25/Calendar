@@ -6,7 +6,8 @@
   "main": "src/main.js",
   "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "node tools/test-sync-merge.js && node tools/test-sync.js"
   },
   "devDependencies": {
     "electron": "^45.7.0"

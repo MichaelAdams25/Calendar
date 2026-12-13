@@ -15,6 +15,10 @@ It takes about 10 minutes.
     **can't change your other calendars**. Everything goes into one calendar
     called **"To-dos (Calendar app)"**. You can untick this permission if you only
     want to see events.
+  - **See, create and delete its own configuration data in your Google Drive**
+    (`drive.appdata`), only for **syncing with your phone** (Settings > Sync). It
+    covers one hidden folder that only this app can see; it **can't see your Drive
+    files**. You can untick it if you don't sync.
 - Your sign-in is stored encrypted with Windows' own per-user encryption in
   `%APPDATA%\Calendar\google-token.bin`. Synced events are cached in
   `%APPDATA%\Calendar\google-events.json` so they show while you're offline.
@@ -35,6 +39,11 @@ It takes about 10 minutes.
 
 1. Open **APIs & Services → Library** (or search "Google Calendar API" in the top search bar).
 2. Open **Google Calendar API** and click **Enable**.
+
+### Also for syncing with your phone: the Google Drive API
+
+In the same **APIs & Services → Library**, open **Google Drive API** and click
+**Enable**. (Only needed for Settings > Sync.)
 
 ## 3. Set up the consent screen
 
@@ -88,6 +97,25 @@ now, or remove the whole calendar from Google in the app's **Google** window.
 If you add the to-dos permission later (or connected before it existed), click
 **Reconnect to allow** in the Google window.
 
+## Syncing with your phone
+
+**Settings > Sync** keeps the to-dos on this PC and the Daystar Calendar phone app the
+same. They sync through one file in the app's hidden Google Drive folder.
+
+1. Turn on the **Google Drive API** (step 2 above).
+2. If you connected Google before syncing existed, the Sync page offers **Reconnect
+   Google**: tick the box allowing the app to keep its own data in your Google Drive.
+3. Tick **Keep this PC and my phone in step**, and do the same on the phone.
+
+The first sync combines both devices' to-dos (categories with the same name become
+one), and a copy of this PC's to-dos from before is kept as
+`%APPDATA%\Calendar\calendar-data.before-sync.json`. After that, changes go both
+ways: shortly after a change, when the app starts or comes back, every 15 minutes,
+and with **Sync now**. If the same detail of a to-do was changed on both devices before
+they synced, the most recent change wins; different changes are both kept.
+Settings, reminder history and Focus progress stay per device. **Start over…**
+replaces the shared copy with this device's to-dos (nothing is deleted on either device).
+
 ## Staying signed in: Testing vs. In production
 
 While your consent screen is in **Testing** status, Google ends the sign-in
@@ -109,6 +137,8 @@ warning when signing in, but the sign-in won't expire weekly.
 | *The Google Calendar API is not enabled* | Do step 2, wait a minute, then click **Sync now**. |
 | *Reconnect Google and allow the app to manage its own calendar* | Click **Reconnect to allow** and tick the "make secondary calendars" box. |
 | *Your Google sign-in expired or was removed* | Click **Connect Google Calendar** again. See "Testing vs. In production" above. |
+| *The Google Drive API is not enabled* (Settings > Sync) | Turn on the Google Drive API (step 2), wait a minute, then **Sync now**. |
+| *Syncing needs one more Google permission* | **Reconnect Google** on the Sync page and tick the Google Drive box. |
 
 Only calendars that are ticked (visible) in Google Calendar are synced, from 30
 days back to 6 months ahead. The app syncs at startup, every 15 minutes, after

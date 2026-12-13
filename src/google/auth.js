@@ -22,6 +22,9 @@ const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 // Lets the app create its own calendar and manage events in it, and nothing else
 // (it can't change your other calendars). Used to send to-dos to Google.
 const WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
+// The app's own hidden folder in Google Drive (not your Drive files), where the PC and
+// phone keep their shared copy of the to-dos. Optional, like WRITE_SCOPE.
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
 const DEFAULT_ENDPOINTS = {
@@ -29,6 +32,8 @@ const DEFAULT_ENDPOINTS = {
   token: 'https://oauth2.googleapis.com/token',
   revoke: 'https://oauth2.googleapis.com/revoke',
   api: 'https://www.googleapis.com/calendar/v3',
+  drive: 'https://www.googleapis.com/drive/v3',
+  upload: 'https://www.googleapis.com/upload/drive/v3',
 };
 
 class AuthError extends Error {} // the saved sign-in is gone or no longer valid
@@ -156,7 +161,7 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
       client_id: client.client_id,
       redirect_uri: redirectUri,
       response_type: 'code',
-      scope: `${SCOPE} ${WRITE_SCOPE}`,
+      scope: `${SCOPE} ${WRITE_SCOPE} ${DRIVE_SCOPE}`,
       access_type: 'offline',
       include_granted_scopes: 'true',
       prompt: 'consent',
@@ -260,6 +265,8 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
     isConnected: () => !!tokens, // valid once `ready` has resolved
     // Allowed to send to-dos to Google? (Sign-ins from before this existed need to reconnect.)
     canWrite: () => !!(tokens && Array.isArray(tokens.scopes) && tokens.scopes.includes(WRITE_SCOPE)),
+    // Allowed to keep the shared copy for syncing devices in the app's Drive folder?
+    canSync: () => !!(tokens && Array.isArray(tokens.scopes) && tokens.scopes.includes(DRIVE_SCOPE)),
     login,
     cancelLogin,
     isLoginPending: () => !!pendingLogin,
@@ -268,4 +275,4 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
   };
 }
 
-module.exports = { createAuth, AuthError, DEFAULT_ENDPOINTS, SCOPE, WRITE_SCOPE };
+module.exports = { createAuth, AuthError, DEFAULT_ENDPOINTS, SCOPE, WRITE_SCOPE, DRIVE_SCOPE };

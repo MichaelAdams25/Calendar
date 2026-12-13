@@ -707,6 +707,22 @@ const Store = (() => {
   function addSnooze(taskId, fireAt) { data.snoozes.push({ id: uid(), taskId, fireAt }); persist(); }
   function removeSnooze(id) { data.snoozes = data.snoozes.filter((s) => s.id !== id); persist(); }
 
+  // ---- Syncing between devices (see syncMerge.js, deviceSync.js) ----
+
+  // The part both devices share: categories, to-dos, repeating to-dos, hidden Google events.
+  const sharedSnapshot = () => JSON.parse(JSON.stringify({ sections: data.sections, tasks: data.tasks, series: data.series, hiddenEvents: data.hiddenEvents }));
+
+  // Take in a merged shared copy. It goes through the same checks as loading the file
+  // (broken entries are dropped); everything else (settings, reminders, ...) stays.
+  function applySynced(shared) {
+    if (!shared || !Array.isArray(shared.sections) || !shared.sections.length) return false;
+    const next = normalize({ ...data, sections: shared.sections, tasks: shared.tasks, series: shared.series, hiddenEvents: shared.hiddenEvents });
+    if (!next || !next.sections.length) return false;
+    data = next;
+    changed();
+    return true;
+  }
+
   return {
     load,
     onChange: (fn) => listeners.add(fn),
@@ -720,6 +736,7 @@ const Store = (() => {
     settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
+    sharedSnapshot, applySynced,
     IMPORTANCE,
   };
 })();

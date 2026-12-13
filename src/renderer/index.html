@@ -508,6 +508,10 @@
             <label class="art-toggle"><input type="checkbox" id="hide-empty-cats"> Hide categories with no to-dos on the day cards</label>
             <p class="g-hint">Only in the Days view, when sorted by category. Hidden ones are listed as small "+ name" buttons so you can still add to them.</p>
           </section>
+          <section id="settings-sync" class="settings-page hidden" aria-labelledby="settings-sync-title">
+            <h3 id="settings-sync-title">Sync</h3>
+            <div id="sync-body" class="sync-body"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -552,6 +556,8 @@
   <script src="art.js"></script>
   <script src="opacityBar.js"></script>
   <script src="googlePush.js"></script>
+  <script src="syncMerge.js"></script>
+  <script src="deviceSync.js"></script>
   <script src="dayView.js"></script>
   <script src="monthView.js"></script>
   <script src="yearView.js"></script>

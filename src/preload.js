@@ -49,6 +49,18 @@ contextBridge.exposeInMainWorld('calendarApi', {
     onUpdate: (callback) => ipcRenderer.on('emailHelper:update', (_e, payload) => callback(payload)),
   },
 
+  // Syncing the PC and phone through the app's own Google Drive folder (off by default)
+  sync: {
+    status: () => ipcRenderer.invoke('sync:status'),
+    setEnabled: (on) => ipcRenderer.invoke('sync:setEnabled', on),
+    pull: () => ipcRenderer.invoke('sync:pull'),
+    push: (payload) => ipcRenderer.invoke('sync:push', payload),
+    removeShared: () => ipcRenderer.invoke('sync:removeShared'),
+    loadBase: () => ipcRenderer.invoke('sync:loadBase'),
+    saveBase: (text) => ipcRenderer.invoke('sync:saveBase', text),
+    record: (result) => ipcRenderer.invoke('sync:record', result),
+  },
+
   // Google Calendar (read-only)
   google: {
     status: () => ipcRenderer.invoke('google:status'),

@@ -126,6 +126,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   TextSettings.init();
   SkyUi.initSettings();
   EmailHelper.init();
+  DeviceSync.init();
   GooglePush.init();
   if (Store.settings().layout.start !== 'day') showView(Store.settings().layout.start);
 
