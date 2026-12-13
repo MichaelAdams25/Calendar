@@ -81,11 +81,11 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
 - On login the window opens on screen (the user chose this over a tray-only start).
 - Autostart uses `app.setLoginItemSettings` with the name `Calendar`, which writes `HKCU\...\CurrentVersion\Run`. While unpackaged, that entry points at `node_modules\electron\dist\electron.exe` plus the project folder, so moving the folder breaks autostart until the app is run once from the new place.
 - Main process logs page load and renderer errors to the terminal.
+- GitHub: `origin` is https://github.com/MichaelAdams25/Calendar (branch `main`). Secrets, to-do data and helper suggestions stay out of Git (`.gitignore`); check that before pushing anything new. The user's other repositories (e.g. IS301BerryCove, class work) are unrelated: never push the Calendar there.
 
 ## Planned / ideas (from the user)
 - **Email helper**: built but **never run for real and not connected**. The user wants it read-only, starting with the Gmail label "Plans and Scheduling". `docs/email-helper-plan.md` lists what must be confirmed first (tool names, the block on everything else). The desktop app's Claude Code is found but isn't signed in for use outside that app. **Don't sign it in, connect Gmail or switch the helper on until the user says so.**
 - **Android version** (later, in a separate project; the checklist is `ANDROID-TODO.md` in the project folder; iPhone isn't planned): Electron doesn't run on Android, but `src/renderer/` is plain web code that only talks to the PC through `window.calendarApi`, so it could go in a wrapper such as Capacitor with that bridge rewritten. Needs: phone storage, scheduled phone notifications (reminders are now checked by a running page), Google sign-in for Android, artwork from the phone, a narrow touch layout (hover buttons, double-click, the card fan), and two-way sync between PC and phone, which is the biggest part. Keep new PC-only features behind `calendarApi`.
-- GitHub: later, after the user has tidied their repositories.
 
 ## Session log
 1. Basic month calendar with a live clock, start at login.
@@ -116,4 +116,4 @@ Local Windows desktop calendar for tracking to-dos and goals. Built up over mult
 26. "Hide this option in the future" for the From your helper tab, with a switch in Settings > AI helpers to bring it back. Keep Android work separate so it can't affect the desktop version (user's request). The tab can't be hidden while the email helper is on.
 27. Sun and Moon: moon phases, solstices/equinoxes and sunrise/sunset (place typed in Settings, from a built-in city list or coordinates), all computed offline. Month and Year views now follow Image and Card opacity like Days and One-Page.
 28. "Sections" are called **Categories** everywhere the user sees them (code and data still say section; the helper file field is still "section", "category" also accepted; Google event descriptions say "Category:", which re-sent every event once). Option to hide empty categories in the Days view. Weather (Open-Meteo, °F default) on day cards only. Evening constellations behind the top of day cards and as a "Night sky" banner.
-29. Monthly repeats on certain weeks ("1st and 3rd Sunday", "last Friday"), and a clock pop-out for picking times.
+29. Monthly repeats on certain weeks ("1st and 3rd Sunday", "last Friday"), and a clock pop-out for picking times. The project is now on GitHub (MichaelAdams25/Calendar).
