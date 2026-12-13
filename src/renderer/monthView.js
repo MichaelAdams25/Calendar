@@ -26,6 +26,8 @@ const MonthView = (() => {
     num.className = 'day-num';
     num.textContent = d.getDate();
     cell.appendChild(num);
+    const moon = SkyUi.cellMoon(d);
+    if (moon) cell.appendChild(moon);
 
     const holidays = Holidays.forDate(d);
     if (holidays.some((h) => h.type === 'federal')) cell.classList.add('has-federal-holiday');
@@ -36,6 +38,8 @@ const MonthView = (() => {
       tag.title = `${Holidays.label(h)} (${h.type === 'federal' ? 'federal holiday' : 'observance'})`;
       cell.appendChild(tag);
     }
+    const season = SkyUi.cellSeason(d);
+    if (season) cell.appendChild(season);
 
     // Google Calendar events: first two, then a count.
     const events = GCal.eventsFor(d);
@@ -54,7 +58,10 @@ const MonthView = (() => {
       cell.appendChild(more);
     }
 
-    // One dot per section that has to-dos that day (faded once they're all done).
+    // Along the bottom: one dot per section that has to-dos that day (faded once
+    // they're all done), and sunrise/sunset when that's switched on.
+    const foot = document.createElement('div');
+    foot.className = 'cell-foot';
     const tasks = Store.tasksFor(Dates.iso(d));
     if (tasks.length) {
       const dots = document.createElement('div');
@@ -69,8 +76,11 @@ const MonthView = (() => {
         dot.title = `${sec.name}: ${open} open, ${secTasks.length - open} done`;
         dots.appendChild(dot);
       }
-      cell.appendChild(dots);
+      foot.appendChild(dots);
     }
+    const sun = SkyUi.cellSun(d);
+    if (sun) foot.appendChild(sun);
+    if (foot.childElementCount) cell.appendChild(foot);
     cell.addEventListener('click', () => onPick(d));
     return cell;
   }
@@ -92,6 +102,14 @@ const MonthView = (() => {
     render();
   }
 
+  // Card opacity (Settings, opacity bar) applies to the cells here too, like the day cards.
+  function applyOpacity() {
+    const section = document.getElementById('month-view');
+    const { opacity } = Store.settings().cards;
+    section.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
+    section.classList.toggle('see-through-panels', opacity < 100);
+  }
+
   function init({ pickDay }) {
     onPickDay = pickDay;
     document.getElementById('prev-month').addEventListener('click', () => shift(-1));
@@ -99,6 +117,9 @@ const MonthView = (() => {
     document.getElementById('today-btn').addEventListener('click', () => showMonthOf(new Date()));
     Store.onChange(render);
     GCal.onChange(render);
+    SkyUi.onChange(render);
+    Store.onSettingsChange(applyOpacity);
+    applyOpacity();
     render();
   }
 

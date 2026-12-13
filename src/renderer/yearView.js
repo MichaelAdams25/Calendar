@@ -45,9 +45,16 @@ const YearView = (() => {
       b.style.setProperty('--dot', open.length ? DayTheme.resolve(d) : '#8a8f9c');
     }
     if (events.length) b.classList.add('has-events');
+    const sky = SkyUi.yearMarks(d);
+    if (sky.marks.length) {
+      const marks = make('span', 'yd-marks');
+      marks.append(...sky.marks);
+      b.append(marks);
+    }
 
     const tip = [longDate.format(d)];
     for (const h of holidays) tip.push(Holidays.label(h));
+    tip.push(...sky.tips);
     if (tasks.length) tip.push(`${open.length} open to-do${open.length === 1 ? '' : 's'}${tasks.length > open.length ? `, ${tasks.length - open.length} done` : ''}`);
     if (top !== 'none') tip.push(`Most important: ${DayTheme.level(top).label}`);
     if (events.length) tip.push(`${events.length} calendar event${events.length === 1 ? '' : 's'}`);
@@ -86,6 +93,9 @@ const YearView = (() => {
   function render() {
     const today = Dates.startOfDay(new Date());
     label.textContent = String(year);
+    const s = Store.settings().sky;
+    document.getElementById('lg-moon').classList.toggle('hidden', !s.moon);
+    document.getElementById('lg-season').classList.toggle('hidden', !s.seasons);
     const blocks = [];
     for (let m = 0; m < 12; m++) blocks.push(monthBlock(m, today));
     grid.replaceChildren(...blocks);
@@ -103,6 +113,14 @@ const YearView = (() => {
   function shift(delta) { year += delta; render(); }
   function showYearOf(date) { year = date.getFullYear(); render(); requestAnimationFrame(revealCurrentMonth); }
 
+  // Card opacity (Settings, opacity bar) applies to the cells here too, like the day cards.
+  function applyOpacity() {
+    const section = document.getElementById('year-view');
+    const { opacity } = Store.settings().cards;
+    section.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
+    section.classList.toggle('see-through-panels', opacity < 100);
+  }
+
   function init(handlers) {
     pickDay = handlers.pickDay;
     pickMonth = handlers.pickMonth;
@@ -112,6 +130,9 @@ const YearView = (() => {
     // Keep it current while it's on screen.
     Store.onChange(() => { if (isVisible()) render(); });
     GCal.onChange(() => { if (isVisible()) render(); });
+    SkyUi.onChange(() => { if (isVisible()) render(); });
+    Store.onSettingsChange(applyOpacity);
+    applyOpacity();
   }
 
   return { init, render, shift, showYearOf, get year() { return year; } };

@@ -15,6 +15,8 @@ const Art = (() => {
   const layer = document.getElementById('art-layer');
   const banner = document.getElementById('banner-layer');
   const onePageLayer = document.getElementById('op-art-layer'); // faint, behind the One-Page View
+  // Faint behind the Month and Year views too, so every view follows Image opacity.
+  const gridLayers = [...document.querySelectorAll('#month-view > .art-layer, #year-view > .art-layer')];
   const onePagePicture = document.getElementById('op-art');     // in full, in its own panel
   const header = document.querySelector('.clock-bar');
   const api = window.calendarApi && window.calendarApi.art;
@@ -64,7 +66,7 @@ const Art = (() => {
 
   function applySettings() {
     const s = Store.settings();
-    for (const l of [layer, onePageLayer]) {
+    for (const l of [layer, onePageLayer, ...gridLayers]) {
       l.classList.toggle('off', !s.art.enabled || !images.length);
       setLook(l, s.art.opacity);
     }
@@ -109,7 +111,7 @@ const Art = (() => {
       img.src = url;
     };
   }
-  const dayFaders = [layer, onePageLayer, onePagePicture].map(makeFader);
+  const dayFaders = [layer, onePageLayer, onePagePicture, ...gridLayers].map(makeFader);
   const fadeBanner = makeFader(banner);
 
   function showBanner(date, step = 0) {

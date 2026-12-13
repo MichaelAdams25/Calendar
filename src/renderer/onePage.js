@@ -45,6 +45,10 @@ const OnePage = (() => {
     $('op-rel').textContent = Dates.relativeLabel(date, today);
     $('op-rel').classList.toggle('is-today', Dates.sameDay(date, today));
     $('op-holidays').replaceChildren(...Holidays.forDate(date).map((h) => make('li', `holiday holiday-${h.type}`, Holidays.label(h))));
+    const seasonChip = SkyUi.seasonChip(date);
+    if (seasonChip) $('op-holidays').append(seasonChip);
+    const sky = SkyUi.line(date);
+    $('op-sky').replaceChildren(...(sky ? [sky] : []));
     for (const b of view.querySelectorAll('.card-sort button')) {
       b.setAttribute('aria-pressed', String(b.dataset.sort === Store.settings().cards.sort));
     }
@@ -95,10 +99,15 @@ const OnePage = (() => {
     add.title = `New task on ${longFmt.format(d)}`;
     add.setAttribute('aria-label', add.title);
     add.addEventListener('click', (e) => { e.stopPropagation(); TaskDialog.open({ date: d }); });
-    head.append(make('span', 'week-num', d.getDate()), make('span', 'week-day', weekdayFmt.format(d)), add);
+    head.append(make('span', 'week-num', d.getDate()), make('span', 'week-day', weekdayFmt.format(d)));
+    const moon = SkyUi.cellMoon(d);
+    if (moon) head.append(moon);
+    head.append(add);
 
     const body = make('div', 'week-body');
     for (const h of Holidays.forDate(d)) body.append(make('div', `cell-holiday holiday-${h.type}`, Holidays.label(h)));
+    const season = SkyUi.cellSeason(d);
+    if (season) body.append(season);
     const list = make('div', 'week-list');
     Todos.renderBody(list, d, 'compact');
     body.append(list);
@@ -198,6 +207,8 @@ const OnePage = (() => {
     }
     if (left) progress.append(make('div', 'glance-note', `${Durations.label(left)} of planned work left`));
 
+    const sky = skyBlock(new Date(now));
+
     const next = make('section', 'glance-block');
     next.append(make('h3', null, 'Up next'));
     const items = upNext(now);
@@ -212,8 +223,34 @@ const OnePage = (() => {
 
     const box = $('op-glance');
     const scroll = box.scrollTop;
-    box.replaceChildren(progress, next, coming);
+    box.replaceChildren(...[progress, sky, next, coming].filter(Boolean));
     box.scrollTop = scroll;
+  }
+
+  // Today's moon and sun, and the next main moon phase and solstice/equinox (Settings > Sun and Moon).
+  function skyBlock(now) {
+    if (!SkyUi.anyOn()) return null;
+    const g = SkyUi.glance(now);
+    const block = make('section', 'glance-block glance-sky');
+    block.append(make('h3', null, 'Sun and Moon'));
+    if (g.moon) {
+      const row = make('div', 'glance-sky-row');
+      row.append(SkyUi.moonIcon(g.moon), make('span', null, `${g.moon.name} · ${Math.round(g.moon.lit * 100)}% lit`));
+      row.title = SkyUi.moonTitle(g.moon);
+      block.append(row);
+    }
+    if (g.sun) {
+      const row = make('div', 'glance-sky-row');
+      row.append(SkyUi.sunIcon(), make('span', null, g.sun.always ? SkyUi.sunText(g.sun)
+        : `Sunrise ${SkyUi.time(g.sun.rise)} · sunset ${SkyUi.time(g.sun.set)}`));
+      block.append(row);
+      if (!g.sun.always) block.append(make('div', 'glance-note', `${SkyUi.hoursMinutes(g.sun.length)} of daylight${now > g.sun.set ? '' : now < g.sun.rise ? '' : `, ${SkyUi.hoursMinutes(Math.max(0, Math.round((g.sun.set - now) / 60000)))} left`}`));
+    }
+    const today = Dates.startOfDay(now);
+    const soon = (at) => `${shortFmt.format(at)}, ${SkyUi.time(at)} · ${Dates.relativeLabel(Dates.startOfDay(at), today).toLowerCase()}`;
+    if (g.nextPhase) block.append(make('div', 'glance-note', `${g.nextPhase.name}: ${soon(g.nextPhase.at)}`));
+    if (g.nextSeason) block.append(make('div', 'glance-note', `${SkyUi.seasonName(g.nextSeason)}: ${soon(g.nextSeason.at)}`));
+    return block;
   }
 
   // ---- Everything ----
@@ -271,6 +308,7 @@ const OnePage = (() => {
     DayView.onFocusChange((d) => { viewMonth = Dates.firstOfMonth(d); render(); });
     Store.onChange(render);
     GCal.onChange(render);
+    SkyUi.onChange(render);
     Store.onSettingsChange(applySettings);
     setInterval(() => { if (isVisible()) renderGlance(); }, 30000); // "in 25m"
     applySettings();

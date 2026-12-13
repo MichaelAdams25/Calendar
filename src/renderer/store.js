@@ -25,7 +25,8 @@
 //                 "layout": { "start": "day"|"one"|"month"|"year" },
 //                 "cards": { "opacity": 10-100, "sort": "section"|"time" },
 //                 "text": { "font": id, "size": percent }, "googlePush": { "enabled": bool },
-//                 "suggestions": { "helperTab": bool } },   // false = "From your helper" hidden in Suggested Tasks
+//                 "suggestions": { "helperTab": bool },
+//                 "sky": { "moon": bool, "seasons": bool, "sun": bool, "place": { "label", "lat", "lon" } | null } },  // see skyUi.js   // false = "From your helper" hidden in Suggested Tasks
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -68,6 +69,12 @@ const Store = (() => {
   const ANNIVERSARY_GOLD = '#f6b343';
   const percent = (v, min, fallback) => (Number.isFinite(v) ? Math.min(100, Math.max(min, Math.round(v))) : fallback);
   const percentUpTo = (v, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.round(v)) : fallback);
+  // A place for sunrise and sunset: { label, lat, lon } or null.
+  function cleanPlace(p) {
+    if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon) || Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180) return null;
+    const label = typeof p.label === 'string' && p.label.trim() ? p.label.trim().slice(0, 80) : `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
+    return { label, lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
+  }
   function cleanSettings(s) {
     const art = (s && s.art) || {};
     const gp = (s && s.googlePush) || {};
@@ -77,6 +84,7 @@ const Store = (() => {
     const layout = (s && s.layout) || {};
     const cards = (s && s.cards) || {};
     const suggestions = (s && s.suggestions) || {};
+    const sky = (s && s.sky) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
@@ -97,6 +105,7 @@ const Store = (() => {
       layout: { start: ['day', 'one', 'month', 'year'].includes(layout.start) ? layout.start : 'day' },
       text: { font: typeof text.font === 'string' ? text.font : 'segoe', size: Math.max(80, percentUpTo(text.size, 150, 100)) },
       suggestions: { helperTab: suggestions.helperTab !== false },
+      sky: { moon: sky.moon === true, seasons: sky.seasons === true, sun: sky.sun === true, place: cleanPlace(sky.place) },
     };
   }
   function cleanGsync(g) {
@@ -631,6 +640,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateSkySettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, sky: { ...data.settings.sky, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateSuggestionSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, suggestions: { ...data.settings.suggestions, ...patch } });
     persist();
@@ -687,7 +701,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     IMPORTANCE,

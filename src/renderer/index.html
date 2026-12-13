@@ -91,6 +91,7 @@
             <div class="op-subhead">
               <span id="op-rel" class="op-rel"></span>
               <ul id="op-holidays" class="op-holidays"></ul>
+              <div id="op-sky" class="op-sky"></div>
               <div class="card-sort" role="group" aria-label="Sort to-dos by">
                 <span>Sort by</span>
                 <button type="button" data-sort="section">Section</button>
@@ -133,6 +134,10 @@
 
     <!-- Secondary view: month grid -->
     <section id="month-view" class="view hidden">
+      <div class="art-layer off" aria-hidden="true">
+        <div class="art-slide"></div>
+        <div class="art-slide"></div>
+      </div>
       <div class="view-nav">
         <button id="prev-month" class="nav-btn" title="Previous month">&#8249;</button>
         <h1 id="month-label"></h1>
@@ -147,6 +152,10 @@
 
     <!-- Year view: all twelve months -->
     <section id="year-view" class="view hidden">
+      <div class="art-layer off" aria-hidden="true">
+        <div class="art-slide"></div>
+        <div class="art-slide"></div>
+      </div>
       <div class="view-nav">
         <button id="prev-year" class="nav-btn" title="Previous year (Left arrow)">&#8249;</button>
         <h1 id="year-label"></h1>
@@ -157,6 +166,8 @@
           <span><i class="lg-dot"></i>To-dos</span>
           <span><i class="lg-event"></i>Events</span>
           <span><i class="lg-imp"></i>Tint = most important to-do</span>
+          <span id="lg-moon" class="hidden"><i class="lg-moon"></i>Moon phases</span>
+          <span id="lg-season" class="hidden"><i class="lg-season"></i>Solstice, equinox</span>
         </div>
         <button id="this-year" class="today-btn">This year</button>
       </div>
@@ -388,6 +399,33 @@
             <label class="sort-choice"><input type="radio" name="start-view" value="month"><span><b>Month</b></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="year"><span><b>Year</b></span></label>
           </section>
+          <section id="settings-sky" class="settings-page hidden" aria-labelledby="settings-sky-title">
+            <h3 id="settings-sky-title">Sun and Moon</h3>
+            <p class="g-text">Worked out on this PC for any date, no internet needed.</p>
+            <label class="art-toggle"><input type="checkbox" id="sky-moon"> Moon phases</label>
+            <p class="g-hint">The moon's shape and phase on the day cards, the Month and the One-Page View. The Year view marks only new, first quarter, full and last quarter moons.</p>
+            <label class="art-toggle"><input type="checkbox" id="sky-seasons"> Solstices and equinoxes</label>
+            <p class="g-hint">The first day of each season, with the exact time, in every view.</p>
+            <label class="art-toggle"><input type="checkbox" id="sky-sun"> Sunrise and sunset</label>
+            <div id="sky-place-box" class="sky-place-box">
+              <span class="field-label" id="sky-place-label">Your location</span>
+              <input id="sky-place" class="text-input" list="sky-places" placeholder="Start typing a city" aria-labelledby="sky-place-label" autocomplete="off">
+              <datalist id="sky-places"></datalist>
+              <p id="sky-place-now" class="date-summary"></p>
+              <details class="sky-coords">
+                <summary>Not listed? Enter exact coordinates</summary>
+                <p class="g-hint">Find your town on a map and copy its latitude and longitude. West and south are negative, for example 34.0522, -118.2437.</p>
+                <div class="inline-row">
+                  <input id="sky-place-name" class="text-input" maxlength="60" placeholder="Name (optional)" aria-label="Name for this place">
+                  <input id="sky-lat" class="text-input" type="number" step="any" min="-90" max="90" placeholder="Latitude" aria-label="Latitude">
+                  <input id="sky-lon" class="text-input" type="number" step="any" min="-180" max="180" placeholder="Longitude" aria-label="Longitude">
+                  <button type="button" id="sky-use-coords" class="g-btn">Use</button>
+                </div>
+                <p id="sky-coords-error" class="g-error hidden" role="alert"></p>
+              </details>
+              <p class="g-hint">Times are shown in this PC's time zone. Your location is only saved on this PC.</p>
+            </div>
+          </section>
           <section id="settings-email" class="settings-page hidden" aria-labelledby="settings-email-title">
             <h3 id="settings-email-title">AI helpers</h3>
             <span class="field-label">Suggested Tasks</span>
@@ -464,11 +502,14 @@
   <script src="dates.js"></script>
   <script src="durations.js"></script>
   <script src="holidays.js"></script>
+  <script src="sky.js"></script>
+  <script src="places.js"></script>
   <script src="recurrence.js"></script>
   <script src="store.js"></script>
   <script src="gcal.js"></script>
   <script src="googleDialog.js"></script>
   <script src="dayTheme.js"></script>
+  <script src="skyUi.js"></script>
   <script src="todos.js"></script>
   <script src="colorPicker.js"></script>
   <script src="sectionsSettings.js"></script>

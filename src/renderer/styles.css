@@ -21,6 +21,12 @@
   /* Holidays */
   --holiday-federal: #f2c14e;
   --holiday-observance: #a9b4c9;
+
+  /* Sun and Moon (skyUi.js) */
+  --season: #8fd3c7;
+  --moon-lit: #eef0f4;
+  --moon-dark: #3d4250;
+  --sun: #ffc46b;
 }
 
 * { box-sizing: border-box; }
@@ -639,14 +645,15 @@ main { flex: 1; min-height: 0; display: flex; }
 .day-card.is-focus .card-inner {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   column-gap: 0.55em;
 }
 .day-card.is-focus .card-day { grid-column: 1; grid-row: 1 / span 2; font-size: 3.1em; margin-top: 0; line-height: 1; align-self: center; }
 .day-card.is-focus .card-head { grid-column: 2; grid-row: 1; align-self: end; }
 .day-card.is-focus .card-month { grid-column: 2; grid-row: 2; align-self: start; }
 .day-card.is-focus .card-holidays { grid-column: 1 / -1; grid-row: 3; }
-.day-card.is-focus .card-body { grid-column: 1 / -1; grid-row: 4; }
+.day-card.is-focus .card-sky { grid-column: 1 / -1; grid-row: 4; }
+.day-card.is-focus .card-body { grid-column: 1 / -1; grid-row: 5; }
 
 /* Future cards are partly covered on their left by the nearer card,
    so their text sits on the right where it stays visible. */
@@ -777,14 +784,14 @@ main { flex: 1; min-height: 0; display: flex; }
 .grid { flex: 1; min-height: 0; overflow-y: auto; color-scheme: dark; grid-template-rows: repeat(6, minmax(calc(40px * var(--text-scale)), 1fr)); }
 
 .day {
-  background: var(--cell);
+  background: color-mix(in srgb, var(--cell) var(--card-mix, 100%), transparent);
   border-radius: 6px;
   padding: 6px 8px;
   border: 1px solid transparent;
   cursor: pointer;
 }
 .day:hover { background: var(--cell-hover); }
-.day.weekend { background: #292b33; }
+.day.weekend { background: color-mix(in srgb, #292b33 var(--card-mix, 100%), transparent); }
 .day.other-month .day-num { color: #555a66; }
 .day.today { border-color: var(--card-accent); }
 .day.today .day-num {
@@ -801,7 +808,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .day-num { font-size: calc(14px * var(--text-scale)); }
 
 .day { display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
-.day.has-federal-holiday { background: color-mix(in srgb, var(--holiday-federal) 7%, var(--cell)); }
+.day.has-federal-holiday { background: color-mix(in srgb, color-mix(in srgb, var(--holiday-federal) 7%, var(--cell)) var(--card-mix, 100%), transparent); }
 .cell-holiday {
   font-size: calc(11px * var(--text-scale));
   line-height: 1.3;
@@ -853,7 +860,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .year-grid::-webkit-scrollbar { width: 8px; }
 .year-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
-.ym { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 6px; display: flex; flex-direction: column; min-height: 0; }
+.ym { background: color-mix(in srgb, var(--panel) var(--card-mix, 100%), transparent); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 6px; display: flex; flex-direction: column; min-height: 0; }
 .ym.current { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .ym-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .ym-name { background: none; border: 0; padding: 0; color: var(--text); font-size: calc(15px * var(--text-scale)); font-weight: 600; cursor: pointer; }
@@ -1415,3 +1422,78 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
   cursor: pointer;
 }
 .section-add .plain { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0 12px; color: var(--text); font-size: calc(14px * var(--text-scale)); cursor: pointer; }
+
+/* ---- Sun and Moon (skyUi.js) ---- */
+.moon-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.moon-icon .moon-dark { fill: var(--moon-dark); stroke: color-mix(in srgb, var(--moon-lit) 35%, transparent); stroke-width: 0.8; }
+.moon-icon .moon-lit { fill: var(--moon-lit); }
+.sun-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; fill: none; stroke: var(--sun); stroke-width: 1.6; stroke-linecap: round; }
+
+.holiday-season {
+  color: var(--season);
+  background: color-mix(in srgb, var(--season) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--season) 35%, transparent);
+}
+.cell-holiday.holiday-season { border: 0; }
+.day.other-month .holiday-season { opacity: 0.45; }
+
+/* Day cards: moon and sun under the holidays */
+.card-sky:empty { display: none; }
+.card-sky { margin-top: 0.55em; }
+.sky-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; font-size: calc(0.7em * var(--text-scale)); color: #c9ccd4; }
+.sky-moon, .sky-sun { display: inline-flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.day-card.is-future .sky-line { justify-content: flex-end; }
+/* Cards behind the front one only show the moon's shape. */
+.day-card:not(.is-focus) .sky-text, .day-card:not(.is-focus) .sky-sun { display: none; }
+.day-card:not(.is-focus) .card-sky { margin-top: 0.4em; }
+.day-card:not(.is-focus) .moon-icon { width: 1.3em; height: 1.3em; }
+
+/* Month cells */
+.day { position: relative; }
+.cell-moon { position: absolute; top: 6px; right: 7px; display: flex; font-size: calc(14px * var(--text-scale)); opacity: 0.8; }
+.cell-moon .moon-icon.major { opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--moon-lit) 45%, transparent)); }
+.day.other-month .cell-moon { opacity: 0.35; }
+.cell-foot { margin-top: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cell-foot .cell-dots { margin-top: 0; }
+.cell-sun { margin-left: auto; font-size: calc(10.5px * var(--text-scale)); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.day.other-month .cell-sun { opacity: 0.45; }
+.op-month .cell-sun { display: none; }
+.op-month .cell-moon { top: 3px; right: 4px; font-size: calc(11px * var(--text-scale)); }
+
+/* One-Page View */
+.op-sky:empty { display: none; }
+.op-sky .sky-line { font-size: calc(13px * var(--text-scale)); }
+.week-head .cell-moon { position: static; align-self: center; font-size: calc(13px * var(--text-scale)); }
+.glance-sky-row { display: flex; align-items: center; gap: 8px; font-size: calc(14px * var(--text-scale)); }
+.glance-sky-row .moon-icon, .glance-sky-row .sun-icon { width: 1.4em; height: 1.4em; }
+
+/* Year view: main moon phases and solstices/equinoxes in the top-right corner */
+.yd-marks { position: absolute; top: 1px; right: 1px; display: flex; gap: 1px; pointer-events: none; }
+.yd-marks .moon-icon { width: calc(7px * var(--text-scale)); height: calc(7px * var(--text-scale)); }
+.yd-season { width: calc(6px * var(--text-scale)); height: calc(6px * var(--text-scale)); margin: 0.5px; border-radius: 1px; background: var(--season); transform: rotate(45deg); }
+.year-legend span.hidden { display: none; }
+.lg-moon { border-radius: 50% !important; width: 10px !important; height: 10px !important; background: linear-gradient(90deg, var(--moon-dark) 50%, var(--moon-lit) 50%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--moon-lit) 35%, transparent); }
+.lg-season { width: 8px !important; height: 8px !important; border-radius: 1px !important; background: var(--season); transform: rotate(45deg); }
+
+/* Settings > Sun and Moon */
+.sky-place-box { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0 24px; transition: opacity 200ms; }
+.sky-place-box.dim { opacity: 0.5; }
+#sky-place { max-width: 340px; }
+.sky-coords summary { cursor: pointer; color: var(--accent); font-size: calc(13px * var(--text-scale)); }
+.sky-coords[open] { display: flex; flex-direction: column; gap: 8px; }
+.sky-coords .text-input { width: calc(130px * var(--text-scale)); }
+#sky-place-name { width: calc(170px * var(--text-scale)); }
+
+/* ---- Month and Year views: the day's picture behind, Card opacity on the cells (like Days and One-Page) ---- */
+#month-view, #year-view { --card-mix: calc(var(--card-opacity, 1) * 100%); position: relative; overflow: hidden; }
+#month-view > :not(.art-layer), #year-view > :not(.art-layer) { position: relative; z-index: 1; }
+#month-view .art-layer .art-slide, #year-view .art-layer .art-slide { -webkit-mask-image: none; mask-image: none; filter: grayscale(var(--art-gray)) brightness(0.6) blur(3px); }
+#month-view.see-through-panels .day:hover { background: color-mix(in srgb, var(--cell-hover) calc(var(--card-mix) + 15%), transparent); }
+#month-view.see-through-panels, #year-view.see-through-panels { --muted: color-mix(in srgb, #8a8f9c var(--card-mix), #dfe3ea); }
+#month-view.see-through-panels .day, #month-view.see-through-panels .weekdays, #month-view.see-through-panels .view-nav,
+#year-view.see-through-panels .ym, #year-view.see-through-panels .view-nav { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
+/* Tiny marks need a clear rim, or a new moon disappears. */
+.yd-marks .moon-icon .moon-dark { stroke: var(--moon-lit); stroke-width: 2.4; }
+.cell-moon .moon-icon.major .moon-dark { stroke: color-mix(in srgb, var(--moon-lit) 70%, transparent); stroke-width: 1.4; }
+/* Short cells (large text): keep holiday and event lines whole; the bottom line gets cut off first. */
+.day > .cell-holiday, .day > .cell-event, .day > .cell-more { flex: none; }

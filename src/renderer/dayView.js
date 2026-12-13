@@ -90,6 +90,7 @@ const DayView = (() => {
           <button type="button" data-sort="time">Time</button>
         </div>
         <ul class="card-holidays"></ul>
+        <div class="card-sky"></div>
         <div class="card-body"></div>
       </div>`;
     el.addEventListener('click', () => setFocus(el._date));
@@ -126,6 +127,10 @@ const DayView = (() => {
       li.title = h.type === 'federal' ? 'Federal holiday' : 'Observance';
       return li;
     }));
+    const seasonChip = SkyUi.seasonChip(date);
+    if (seasonChip) list.append(seasonChip);
+    const sky = SkyUi.line(date);
+    el.querySelector('.card-sky').replaceChildren(...(sky ? [sky] : []));
     el.classList.toggle('has-federal-holiday', holidays.some((h) => h.type === 'federal'));
     el.style.setProperty('--card-accent', DayTheme.resolve(date));
   }
@@ -276,6 +281,7 @@ const DayView = (() => {
 
     Store.onChange(() => render());
     GCal.onChange(() => render());
+    SkyUi.onChange(() => render({ animate: false }));
     Store.onSettingsChange(applyCardOpacity);
     applyCardOpacity();
     render({ animate: false });
