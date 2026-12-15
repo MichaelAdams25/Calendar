@@ -6,6 +6,10 @@ built with Electron and plain HTML, CSS and JavaScript (no framework).
 
 ![Icon](src/assets/icon.png)
 
+> **The app to give people is `dist/Daystar Calendar/`** (or `dist/Daystar Calendar.zip`),
+> with **Daystar Calendar.exe** inside. It's made by `npm run build` and isn't stored
+> on GitHub, so build it again after any change. See [Giving it to someone else](#giving-it-to-someone-else).
+
 ## Features
 
 **Views**
@@ -35,17 +39,36 @@ built with Electron and plain HTML, CSS and JavaScript (no framework).
 
 ## Giving it to someone else
 
+People don't use this project folder: they use the built app. Make it with:
+
 ```
 npm run build
 ```
 
-This makes `dist/Daystar Calendar/` (and the same folder zipped as `dist/Daystar Calendar.zip`).
-Give that folder or zip to anyone with Windows 10 or 11 (64-bit): they double-click
-**Daystar Calendar.exe** inside it. They don't need Node.js. Only the example pictures
-are included, not the ones in your own `artwork` folder, and none of your to-dos or
-sign-ins: each person's data is in their own `%APPDATA%\Calendar`. A `How to use.txt`
-in the folder explains the first start (including Windows' "Windows protected your PC"
-warning, since the app isn't signed).
+This creates, inside this project:
+
+| What | Use it for |
+| --- | --- |
+| `dist/Daystar Calendar/` | **The app.** Give this whole folder (for example on a USB stick). They double-click **Daystar Calendar.exe** inside it. |
+| `dist/Daystar Calendar.zip` | The same folder zipped, easier to email or upload. They unzip it, then double-click the .exe. |
+
+Give one or the other, not both. Keep the folder together: the .exe needs the files next to it.
+
+- It works on Windows 10 or 11 (64-bit). They don't need Node.js or anything else.
+- Only the 5 example pictures are included, not the ones in your own `artwork` folder.
+  None of your to-dos, settings or sign-ins are included either: each person's data is
+  in their own `%APPDATA%\Calendar`.
+- A `How to use.txt` in the folder explains the first start, including Windows'
+  "Windows protected your PC" warning (the app isn't signed: More info, then Run anyway).
+- `dist/` is not on GitHub (it's in `.gitignore`), so after changing the app, or on a
+  fresh copy of this repository, run `npm run build` again.
+
+**Your own copy:** the built app is also installed on this PC in
+`C:\Program Files\CalendarProject` (the same files as `dist/Daystar Calendar/`). To
+update it, quit Daystar Calendar from the tray, run `npm run build`, and copy the new
+`dist/Daystar Calendar` folder over it (Windows asks for administrator rights).
+Running `npm start` points the Start Menu shortcut and the startup entry at the
+development version; opening the installed .exe points them back.
 
 ## Running it
 
