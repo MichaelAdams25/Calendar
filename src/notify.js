@@ -28,7 +28,8 @@ function ensureStartMenuShortcut() {
     args: app.isPackaged ? '' : `"${path.resolve(app.getAppPath())}"`,
     cwd: app.isPackaged ? path.dirname(process.execPath) : path.resolve(app.getAppPath()),
     description: `${APP_NAME}: to-dos, reminders and your schedule`,
-    icon: ICON_ICO,
+    // A packaged build's .exe carries the icon; Windows can't read one inside app.asar.
+    icon: app.isPackaged ? process.execPath : ICON_ICO,
     iconIndex: 0,
     appUserModelId: APP_ID,
   };

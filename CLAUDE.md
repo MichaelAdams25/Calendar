@@ -6,6 +6,7 @@ Local Windows desktop calendar for tracking to-dos and goals, named **Daystar Ca
 
 ## Stack
 - Electron 45 (plain HTML/CSS/JS, no framework or bundler yet). Run with `npm start`.
+- **Shareable build**: `npm run build` (`tools/build-exe.mjs`, @electron/packager, ESM) makes `dist/Daystar Calendar/` with `Daystar Calendar.exe` (asar of `src/` + `package.json` only), the 5 placeholder pictures (never the user's own art), `How to use.txt`, and `dist/Daystar Calendar.zip` (Windows' own `tar.exe`). Packaged, `artwork/` and `suggestions/` sit next to the exe and the shortcut icon comes from the exe. Unsigned, so SmartScreen warns. Test a build with `CALENDAR_DATA_DIR` so the real Start Menu shortcut and startup entry aren't repointed.
 - `src/main.js` - main process: window, single-instance lock, launch-at-login, resume re-sync.
 - `src/preload.js` - `window.calendarApi` bridge (contextIsolation on, nodeIntegration off): `onClockResync`, `loadData`, `saveData`.
 - `Daystar Calendar.lnk` in the project folder - double-click launcher (created and refreshed at every start by `ensureStartMenuShortcut()` in `src/notify.js`, together with the Start Menu shortcut).
@@ -127,3 +128,4 @@ Local Windows desktop calendar for tracking to-dos and goals, named **Daystar Ca
 29. Monthly repeats on certain weeks ("1st and 3rd Sunday", "last Friday"), and a clock pop-out for picking times. The project is now on GitHub (MichaelAdams25/Calendar).
 30. Renamed **Daystar Calendar** (window, tray, shortcuts, startup entry; data folder, app ID and Google names unchanged, see the top). The Android version (separate project `../CalendarAndroid`, Capacitor) is under way: reminders scheduled ahead, phone layout, star-themed icon, same name.
 31. Syncing the PC and phone (Settings > Sync, off by default) through the app's hidden Google Drive folder: per-record three-way merge, categories matched by name on a first sync. Tested with simulated devices and the phone's code; not yet run against real Google Drive (needs the Drive API turned on and a reconnect).
+32. `npm run build` makes a stand-alone `Daystar Calendar.exe` folder (and zip) to give to other people; no Node.js needed on their PC.

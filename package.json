@@ -7,9 +7,11 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "build": "node tools/build-exe.mjs",
     "test": "node tools/test-sync-merge.js && node tools/test-sync.js"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "electron": "^45.7.0"
   }
 }

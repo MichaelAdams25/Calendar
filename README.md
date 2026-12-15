@@ -33,6 +33,20 @@ built with Electron and plain HTML, CSS and JavaScript (no framework).
 - Sends your to-dos to a separate Google calendar called "To-dos (Calendar app)", so they're on your phone too. The app can't change your other calendars.
 - Setup takes about 10 minutes in your own Google Cloud account. See [docs/google-setup.md](docs/google-setup.md).
 
+## Giving it to someone else
+
+```
+npm run build
+```
+
+This makes `dist/Daystar Calendar/` (and the same folder zipped as `dist/Daystar Calendar.zip`).
+Give that folder or zip to anyone with Windows 10 or 11 (64-bit): they double-click
+**Daystar Calendar.exe** inside it. They don't need Node.js. Only the example pictures
+are included, not the ones in your own `artwork` folder, and none of your to-dos or
+sign-ins: each person's data is in their own `%APPDATA%\Calendar`. A `How to use.txt`
+in the folder explains the first start (including Windows' "Windows protected your PC"
+warning, since the app isn't signed).
+
 ## Running it
 
 You need Windows and [Node.js](https://nodejs.org/).
