@@ -84,6 +84,11 @@ The first time:
 Closing the window keeps the app in the system tray (by the clock) so reminders
 still appear. To quit, right-click the tray icon and choose Quit.
 
+New versions: once a day the app asks GitHub whether there is a newer version and
+shows a note if there is (Download opens the page to get it). To update, quit the
+app, then replace this folder with the new one. To turn the checks off:
+Settings > Updates > "Prevent the app from updating or looking for updates."
+
 Your to-dos are saved in %APPDATA%\\Calendar, not in this folder.
 Put your own pictures in the "artwork" folder here to use them as backgrounds.
 `.replace(/\n/g, '\r\n'));

@@ -8,7 +8,9 @@ built with Electron and plain HTML, CSS and JavaScript (no framework).
 
 > **The app to give people is `dist/Daystar Calendar/`** (or `dist/Daystar Calendar.zip`),
 > with **Daystar Calendar.exe** inside. It's made by `npm run build` and isn't stored
-> on GitHub, so build it again after any change. See [Giving it to someone else](#giving-it-to-someone-else).
+> in the repository, so build it again after any change. See [Giving it to someone else](#giving-it-to-someone-else).
+> To tell everyone's copy about a new version, publish the zip as a GitHub Release
+> ([Releasing an update](#releasing-an-update)).
 
 ## Features
 
@@ -31,6 +33,7 @@ built with Electron and plain HTML, CSS and JavaScript (no framework).
 - Weather forecast on the day cards (Open-Meteo, free and with no account).
 - Your own pictures as the background and banner.
 - Font, text size, opacity and layout settings.
+- Tells you when a new version is published (can be switched off in Settings > Updates).
 
 **Google Calendar (optional)**
 - Shows your Google Calendar events alongside your to-dos (read-only).
@@ -62,6 +65,27 @@ Give one or the other, not both. Keep the folder together: the .exe needs the fi
   "Windows protected your PC" warning (the app isn't signed: More info, then Run anyway).
 - `dist/` is not on GitHub (it's in `.gitignore`), so after changing the app, or on a
   fresh copy of this repository, run `npm run build` again.
+
+### Releasing an update
+
+Every copy asks GitHub once a day for the newest **release** of this repository and,
+if it's newer than its own version, shows "Daystar Calendar X is available" with a
+Download button that opens the release page. It never downloads or installs anything
+by itself, and nothing about the person is sent. Anyone can switch it off in
+**Settings > Updates > "Prevent the app from updating or looking for updates."**
+
+To publish a new version:
+
+1. Raise `"version"` in `package.json` (for example `0.2.0` to `0.3.0`).
+2. `npm test`, then `npm run build`.
+3. Commit and push.
+4. On GitHub: **Releases > Draft a new release**. Make a tag named after the version
+   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip`,
+   and click **Publish release**. Drafts and pre-releases are ignored by the app.
+
+Copies notice it within a day (or straight away with **Check now** in Settings > Updates).
+People update by quitting the app and replacing their Daystar Calendar folder with the
+new one; their to-dos aren't in that folder, so nothing is lost.
 
 **Your own copy:** the built app is also installed on this PC in
 `C:\Program Files\CalendarProject` (the same files as `dist/Daystar Calendar/`). To

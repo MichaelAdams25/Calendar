@@ -512,6 +512,10 @@
             <h3 id="settings-sync-title">Sync</h3>
             <div id="sync-body" class="sync-body"></div>
           </section>
+          <section id="settings-updates" class="settings-page hidden" aria-labelledby="settings-updates-title">
+            <h3 id="settings-updates-title">Updates</h3>
+            <div id="updates-body" class="sync-body"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -530,6 +534,9 @@
 
   <!-- In-app reminder pop-ups -->
   <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <!-- "A new version is available" -->
+  <div id="update-notice" class="update-notice hidden" aria-live="polite"></div>
 
   <script src="dates.js"></script>
   <script src="durations.js"></script>
@@ -567,6 +574,7 @@
   <script src="emailHelper.js"></script>
   <script src="suggestDialog.js"></script>
   <script src="onePage.js"></script>
+  <script src="updates.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

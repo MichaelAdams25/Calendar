@@ -25,6 +25,15 @@ contextBridge.exposeInMainWorld('calendarApi', {
     get: (query) => ipcRenderer.invoke('weather:get', query),
   },
 
+  // "A new version is available" (asks GitHub once a day unless the user turned it off)
+  updates: {
+    status: () => ipcRenderer.invoke('updates:status'),
+    check: (opts) => ipcRenderer.invoke('updates:check', opts),
+    setDisabled: (on) => ipcRenderer.invoke('updates:setDisabled', on),
+    skip: (version) => ipcRenderer.invoke('updates:skip', version),
+    open: () => ipcRenderer.invoke('updates:open'),
+  },
+
   // To-dos suggested by a helper (JSON files in the "suggestions" folder next to the app)
   suggestions: {
     list: () => ipcRenderer.invoke('suggestions:list'),

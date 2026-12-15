@@ -15,6 +15,7 @@ const { registerAiHelpers } = require('./aiHelpers');
 const { registerEmailHelper } = require('./emailHelper');
 const { registerArtScheme, registerArt } = require('./art');
 const { registerWeather } = require('./weather');
+const { registerUpdates } = require('./updates');
 
 registerArtScheme(); // must happen before the app is ready
 
@@ -138,6 +139,8 @@ app.whenReady().then(() => {
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });
   registerWeather();
+  // In test mode CALENDAR_UPDATE_URL can stand in for GitHub (e.g. a local fake release).
+  registerUpdates(TEST_MODE && process.env.CALENDAR_UPDATE_URL ? { endpoint: process.env.CALENDAR_UPDATE_URL } : {});
   const suggestions = registerSuggestions({ getWindow: () => mainWindow });
   const aiHelpers = registerAiHelpers({ getWindow: () => mainWindow });
   registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir, find: () => aiHelpers.find('claude') });

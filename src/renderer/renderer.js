@@ -128,6 +128,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   EmailHelper.init();
   DeviceSync.init();
   GooglePush.init();
+  Updates.init();
   if (Store.settings().layout.start !== 'day') showView(Store.settings().layout.start);
 
   // From the main process: a reminder notification was clicked, or "Create Task" in the tray menu.

@@ -1244,6 +1244,10 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
   gap: 6px;
   animation: toast-in 240ms ease-out;
 }
+/* "A new version is available" (bottom left, so it never covers reminders) */
+.update-notice { position: fixed; left: 18px; bottom: 18px; z-index: 1190; width: min(360px, calc(100vw - 36px)); }
+.update-notice.hidden { display: none; }
+.update-toast { --toast-color: #6fd39a; }
 @keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast-head { display: flex; align-items: center; gap: 8px; }
 .toast-head .icon { color: var(--toast-color); flex: none; }
