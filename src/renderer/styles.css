@@ -112,13 +112,15 @@ main { flex: 1; min-height: 0; display: flex; }
   background: center / cover no-repeat;
   opacity: 0;
   transform: none;
-  filter: grayscale(var(--art-gray)) brightness(0.85) blur(1px);
+  filter: grayscale(calc(var(--art-gray) * var(--moon-gray, 1))) brightness(calc(0.85 * var(--moon-bright, 1))) blur(1px);
   /* Fade the picture out towards the edges so it melts into the background. */
   -webkit-mask-image: radial-gradient(ellipse 85% 80% at 55% 55%, #000 40%, rgba(0, 0, 0, 0.6) 70%, transparent 100%);
   mask-image: radial-gradient(ellipse 85% 80% at 55% 55%, #000 40%, rgba(0, 0, 0, 0.6) 70%, transparent 100%);
   transition: opacity 700ms ease, transform 900ms cubic-bezier(.22, .8, .3, 1);
 }
-.art-slide.active { opacity: var(--art-opacity); }
+.art-slide.active { opacity: min(1, calc(var(--art-opacity) * var(--moon-art, 1))); }
+/* Moonlight: a soft white wash from the top (moonlight.js; 0 when off). */
+.art-layer::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 90% 75% at 50% -10%, rgba(236, 241, 255, var(--moon-wash, 0)), transparent 72%); transition: background 2s ease; }
 /* Drift with the cards: new art slides in from the side you're moving towards. */
 .art-slide.from-right { transform: translateX(36px); transition: none; }
 .art-slide.from-left { transform: translateX(-36px); transition: none; }
@@ -132,7 +134,7 @@ main { flex: 1; min-height: 0; display: flex; }
 /* Banner: a picture behind the top bar. */
 .banner-layer { --art-opacity: 0.6; --art-gray: 0.5; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transition: opacity 400ms ease; }
 .banner-layer.off { opacity: 0; }
-.banner-layer .art-slide { inset: 0 -40px; filter: grayscale(var(--art-gray)) brightness(0.9); -webkit-mask-image: none; mask-image: none; }
+.banner-layer .art-slide { inset: 0 -40px; filter: grayscale(var(--art-gray)) brightness(calc(0.9 * var(--moon-banner, 1))); -webkit-mask-image: none; mask-image: none; }
 /* Darker behind the clock, so it stays readable on bright pictures. */
 .banner-layer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 19, 24, 0.72), rgba(18, 19, 24, 0.35) 42%, rgba(18, 19, 24, 0.08)); opacity: var(--art-opacity); }
 .clock-bar > :not(.banner-layer):not(.banner-stars) { position: relative; z-index: 1; }
@@ -212,7 +214,7 @@ main { flex: 1; min-height: 0; display: flex; }
   top: 0;
   transform-origin: center center;
   border-radius: var(--card-radius);
-  background: linear-gradient(180deg, var(--card-bg-top), var(--card-bg-bottom));
+  background: radial-gradient(ellipse 120% 55% at 50% 0%, rgba(240, 244, 255, var(--moon-sheen, 0)), transparent 75%), linear-gradient(180deg, var(--card-bg-top), var(--card-bg-bottom));
   border: 1px solid color-mix(in srgb, var(--card-accent) 35%, var(--border));
   box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.45);
   overflow: hidden;
@@ -234,7 +236,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .see-through .day-card {
   --card-mix: calc(var(--card-opacity) * 100%);
   --muted: color-mix(in srgb, #8a8f9c var(--card-mix), #dfe3ea); /* lighter as the card fades */
-  background: linear-gradient(180deg,
+  background: radial-gradient(ellipse 120% 55% at 50% 0%, rgba(240, 244, 255, var(--moon-sheen, 0)), transparent 75%), linear-gradient(180deg,
     color-mix(in srgb, var(--card-bg-top) var(--card-mix), transparent),
     color-mix(in srgb, var(--card-bg-bottom) var(--card-mix), transparent));
   clip-path: var(--clip);
@@ -270,7 +272,8 @@ main { flex: 1; min-height: 0; display: flex; }
   box-shadow:
     0 0 0 1px var(--card-accent),
     0 0 2.2em color-mix(in srgb, var(--card-accent) 35%, transparent),
-    0 1em 2.4em rgba(0, 0, 0, 0.55);
+    0 1em 2.4em rgba(0, 0, 0, 0.55),
+    var(--moon-glow, 0 0 0 transparent);
 }
 
 .day-card:not(.is-focus):hover { --fog: 0.05 !important; }
@@ -667,7 +670,7 @@ main { flex: 1; min-height: 0; display: flex; }
 
 /* ---- One-Page View ---- */
 #onepage-view { position: relative; overflow: hidden; padding: 0; }
-#onepage-view .art-layer .art-slide { -webkit-mask-image: none; mask-image: none; filter: grayscale(var(--art-gray)) brightness(0.6) blur(3px); }
+#onepage-view .art-layer .art-slide { -webkit-mask-image: none; mask-image: none; filter: grayscale(calc(var(--art-gray) * var(--moon-gray, 1))) brightness(calc(0.6 * var(--moon-bright, 1))) blur(3px); }
 .op-scroll { position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto; color-scheme: dark; }
 .op-grid {
   height: 100%;
@@ -688,8 +691,9 @@ main { flex: 1; min-height: 0; display: flex; }
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, #2f323c var(--card-mix), transparent), color-mix(in srgb, var(--panel) var(--card-mix), transparent));
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  background: radial-gradient(ellipse 120% 55% at 50% 0%, rgba(240, 244, 255, var(--moon-sheen, 0)), transparent 75%), linear-gradient(180deg, color-mix(in srgb, #2f323c var(--card-mix), transparent), color-mix(in srgb, var(--panel) var(--card-mix), transparent));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), var(--moon-glow-soft, 0 0 0 transparent);
+  transition: box-shadow 2s ease;
 }
 .see-through-panels .op-panel { --muted: color-mix(in srgb, #8a8f9c var(--card-mix), #dfe3ea); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .op-head { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -862,7 +866,7 @@ main { flex: 1; min-height: 0; display: flex; }
 .year-grid::-webkit-scrollbar { width: 8px; }
 .year-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
-.ym { background: color-mix(in srgb, var(--panel) var(--card-mix, 100%), transparent); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 6px; display: flex; flex-direction: column; min-height: 0; }
+.ym { box-shadow: var(--moon-glow-soft, none); background: radial-gradient(ellipse 120% 55% at 50% 0%, rgba(240, 244, 255, var(--moon-sheen, 0)), transparent 75%), color-mix(in srgb, var(--panel) var(--card-mix, 100%), transparent); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 6px; display: flex; flex-direction: column; min-height: 0; }
 .ym.current { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
 .ym-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .ym-name { background: none; border: 0; padding: 0; color: var(--text); font-size: calc(15px * var(--text-scale)); font-weight: 600; cursor: pointer; }
@@ -1538,7 +1542,7 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 /* ---- Month and Year views: the day's picture behind, Card opacity on the cells (like Days and One-Page) ---- */
 #month-view, #year-view { --card-mix: calc(var(--card-opacity, 1) * 100%); position: relative; overflow: hidden; }
 #month-view > :not(.art-layer), #year-view > :not(.art-layer) { position: relative; z-index: 1; }
-#month-view .art-layer .art-slide, #year-view .art-layer .art-slide { -webkit-mask-image: none; mask-image: none; filter: grayscale(var(--art-gray)) brightness(0.6) blur(3px); }
+#month-view .art-layer .art-slide, #year-view .art-layer .art-slide { -webkit-mask-image: none; mask-image: none; filter: grayscale(calc(var(--art-gray) * var(--moon-gray, 1))) brightness(calc(0.6 * var(--moon-bright, 1))) blur(3px); }
 #month-view.see-through-panels .day:hover { background: color-mix(in srgb, var(--cell-hover) calc(var(--card-mix) + 15%), transparent); }
 #month-view.see-through-panels, #year-view.see-through-panels { --muted: color-mix(in srgb, #8a8f9c var(--card-mix), #dfe3ea); }
 #month-view.see-through-panels .day, #month-view.see-through-panels .weekdays, #month-view.see-through-panels .view-nav,
@@ -1590,10 +1594,10 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .star-caption { fill: #9aa6bf; font-size: 9px; letter-spacing: 0.05em; opacity: 0.7; }
 
 /* On day cards: faint, across the top, fading out downwards. */
-.card-stars { position: absolute; z-index: -1; left: 0; right: 0; top: 0.45em; height: 42%; pointer-events: none; opacity: 0.55;
+.card-stars { position: absolute; z-index: -1; left: 0; right: 0; top: 0.45em; height: 42%; pointer-events: none; opacity: min(1, calc(0.55 * var(--moon-stars, 1)));
   -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
 .card-stars:empty { display: none; }
-.day-card:not(.is-focus) .card-stars { opacity: 0.4; }
+.day-card:not(.is-focus) .card-stars { opacity: min(1, calc(0.4 * var(--moon-stars, 1))); }
 
 /* Banner: a night-blue sky behind the clock, following Banner opacity. */
 .banner-stars { --stars-opacity: 0.6; position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity 400ms ease;
@@ -1640,3 +1644,20 @@ details[open] > .hol-row::before { transform: rotate(90deg); }
 .hol-of { color: var(--muted); }
 .hol-mine { display: flex; flex-direction: column; gap: 6px; }
 .hol-create { align-self: flex-start; }
+
+/* ---- Moonlight (moonlight.js): month cells get the same faint sheen as the cards ---- */
+.moonlight-on .day:not(:hover) { background-image: radial-gradient(ellipse 120% 55% at 50% 0%, rgba(240, 244, 255, var(--moon-sheen, 0)), transparent 75%); }
+
+/* Settings: Moonlight and glow */
+.ml-box { display: flex; flex-direction: column; gap: 6px; }
+.ml-options { display: flex; flex-direction: column; gap: 6px; padding-left: 24px; }
+.ml-options.is-off { opacity: 0.45; }
+.ml-slider { display: grid; grid-template-columns: minmax(4.5em, auto) 1fr minmax(6.5em, auto); align-items: center; gap: 10px; font-size: calc(13px * var(--text-scale)); color: #c9ccd4; }
+.ml-slider input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ml-slider output { color: var(--muted); font-size: calc(12px * var(--text-scale)); text-align: right; }
+.ml-checks { display: flex; flex-wrap: wrap; gap: 0 18px; }
+#ml-preview .ml-slider { margin-top: 8px; }
+.ml-override { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.ml-ov-range { padding-left: 24px; display: flex; flex-direction: column; gap: 2px; }
+.ml-ov-range.is-off { opacity: 0.45; }
+#window-fullscreen-now { align-self: flex-start; margin-top: 4px; }

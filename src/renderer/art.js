@@ -64,14 +64,17 @@ const Art = (() => {
     el.style.setProperty('--art-gray', Math.min(1, gray).toFixed(3));
   }
 
+  // Image and banner opacity: the settings, or the moon's when it has taken over (moonlight.js).
+  function applyLooks() {
+    for (const l of [layer, onePageLayer, ...gridLayers]) setLook(l, Moonlight.opacity('art'));
+    setLook(banner, Moonlight.opacity('banner'));
+  }
+
   function applySettings() {
     const s = Store.settings();
-    for (const l of [layer, onePageLayer, ...gridLayers]) {
-      l.classList.toggle('off', !s.art.enabled || !images.length);
-      setLook(l, s.art.opacity);
-    }
+    for (const l of [layer, onePageLayer, ...gridLayers]) l.classList.toggle('off', !s.art.enabled || !images.length);
+    applyLooks();
     onePagePicture.classList.toggle('empty', !images.length);
-    setLook(banner, s.banner.opacity);
     showBanner(DayView.getFocus());
   }
 
@@ -138,6 +141,7 @@ const Art = (() => {
 
   async function init() {
     Store.onSettingsChange(applySettings);
+    Moonlight.onOpacity(applyLooks);
     DayView.onFocusChange((d, step) => show(d, step));
     if (!api) { applySettings(); return; }
     api.onChanged(setImages);
@@ -168,7 +172,9 @@ const ArtSettings = (() => {
     const s = Store.settings().art;
     $('art-enabled').checked = s.enabled;
     const { cards, banner } = Store.settings();
-    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${cards.opacity}%, banner ${banner.mode === 'off' ? banner.plain.opacity : banner.opacity}%`;
+    const moon = ['art', 'cards', 'banner'].filter((k) => Moonlight.takenOver(k)).map((k) => ({ art: 'images', cards: 'cards', banner: 'banner' })[k]);
+    $('opacity-summary').textContent = `Images ${s.opacity}%, cards ${cards.opacity}%, banner ${banner.mode === 'off' ? banner.plain.opacity : banner.opacity}%`
+      + (moon.length ? `. The moon sets ${moon.join(', ')} (Sun and Moon settings).` : '');
     BannerColors.render();
     for (const r of document.querySelectorAll('input[name="banner-mode"]')) r.checked = r.value === banner.mode;
     renderBannerPictures();

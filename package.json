@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "build": "node tools/build-exe.mjs",
-    "test": "node tools/test-sync-merge.js && node tools/test-sync.js && node tools/test-updates.js && node tools/test-holidays.js"
+    "test": "node tools/test-sync-merge.js && node tools/test-sync.js && node tools/test-updates.js && node tools/test-holidays.js && node tools/test-moonlight.js"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

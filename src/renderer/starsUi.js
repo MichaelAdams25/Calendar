@@ -92,7 +92,7 @@ const StarsUi = (() => {
   function showBanner(date) {
     const on = Store.settings().banner.mode === 'stars';
     banner.classList.toggle('off', !on);
-    banner.style.setProperty('--stars-opacity', (Store.settings().banner.opacity / 100).toFixed(2));
+    banner.style.setProperty('--stars-opacity', (Moonlight.opacity('banner') / 100).toFixed(2)); // the moon's when it has taken over
     const key = on ? `${Dates.iso(date)}|${JSON.stringify(where())}` : '';
     if (banner._starsKey !== key) {
       banner._starsKey = key;
@@ -114,6 +114,7 @@ const StarsUi = (() => {
       if (next !== stamp) { stamp = next; for (const fn of listeners) fn(); }
     };
     Store.onSettingsChange(sync);
+    Moonlight.onOpacity(() => banner.style.setProperty('--stars-opacity', (Moonlight.opacity('banner') / 100).toFixed(2)));
     stamp = `${cardsOn()}|${JSON.stringify(where())}`;
     $('stars-cards').checked = cardsOn();
   }

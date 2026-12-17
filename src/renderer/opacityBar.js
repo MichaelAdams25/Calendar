@@ -22,6 +22,14 @@ const OpacityBar = (() => {
     $('art-opacity-value').textContent = art.enabled ? `${art.opacity}%` : 'Pictures are off';
     $('card-opacity').value = cards.opacity;
     $('card-opacity-value').textContent = `${cards.opacity}%`;
+    // Taken over by the moon (Sun and Moon > Moonlight and glow): say so, and what it's using now.
+    const night = Store.settings().moonlight.timeOfDay;
+    for (const [id, kind] of [['art-opacity', 'art'], ['card-opacity', 'cards'], ['banner-opacity', 'banner']]) {
+      const out = $(`${id}-value`);
+      const moon = Moonlight.takenOver(kind) && !(kind === 'banner' && plain) && !(kind === 'art' && !art.enabled);
+      out.title = moon ? (night ? 'Your setting is used by day; after dark the moon sets this (Settings > Sun and Moon).' : 'The moon sets this (Settings > Sun and Moon).') : '';
+      if (moon) out.textContent += ` · moon: ${Moonlight.opacity(kind)}% now`;
+    }
   }
 
   function open() {
@@ -38,6 +46,7 @@ const OpacityBar = (() => {
   }
 
   function init() {
+    Moonlight.onOpacity(() => { if (isOpen()) render(); });
     $('art-opacity').addEventListener('input', (e) => Store.updateArtSettings({ opacity: Number(e.target.value) }));
     $('card-opacity').addEventListener('input', (e) => Store.updateCardSettings({ opacity: Number(e.target.value) }));
     $('banner-opacity').addEventListener('input', (e) => {

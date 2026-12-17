@@ -105,7 +105,7 @@ const MonthView = (() => {
   // Card opacity (Settings, opacity bar) applies to the cells here too, like the day cards.
   function applyOpacity() {
     const section = document.getElementById('month-view');
-    const { opacity } = Store.settings().cards;
+    const opacity = Moonlight.opacity('cards'); // the setting, or the moon's (moonlight.js)
     section.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
     section.classList.toggle('see-through-panels', opacity < 100);
   }
@@ -120,6 +120,7 @@ const MonthView = (() => {
     SkyUi.onChange(render);
     Holidays.onChange(render);
     Store.onSettingsChange(applyOpacity);
+    Moonlight.onOpacity(applyOpacity);
     applyOpacity();
     render();
   }

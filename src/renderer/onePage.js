@@ -277,10 +277,13 @@ const OnePage = (() => {
     render();
   }
 
-  function applySettings() {
-    const { opacity } = Store.settings().cards;
+  function applyOpacity() {
+    const opacity = Moonlight.opacity('cards'); // the setting, or the moon's (moonlight.js)
     view.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
     view.classList.toggle('see-through-panels', opacity < 100);
+  }
+  function applySettings() {
+    applyOpacity();
     render();
   }
 
@@ -290,7 +293,26 @@ const OnePage = (() => {
     const radios = [...document.querySelectorAll('input[name="start-view"]')];
     const showChoice = () => { for (const r of radios) r.checked = r.value === Store.settings().layout.start; };
     for (const r of radios) r.addEventListener('change', () => { if (r.checked) Store.updateLayoutSettings({ start: r.value }); });
-    SettingsDialog.addPage({ id: 'layout', label: 'Layout', panel: $('settings-layout'), onShow: showChoice });
+
+    // How the window opens: kept by the main process (window.json), so it applies before the page loads.
+    const win = window.calendarApi && window.calendarApi.window;
+    const winRadios = [...document.querySelectorAll('input[name="window-start"]')];
+    const nowBtn = $('window-fullscreen-now');
+    const showWindowChoice = async () => {
+      if (!win) return;
+      const start = await win.getStart();
+      for (const r of winRadios) r.checked = r.value === start;
+      const full = await win.isFullScreen();
+      nowBtn.textContent = full ? 'Leave full screen' : 'Go full screen now';
+      nowBtn.dataset.full = full ? '1' : '';
+    };
+    if (!win) $('window-start-box').remove(); // the phone has no window to size
+    else {
+      for (const r of winRadios) r.addEventListener('change', () => { if (r.checked) win.setStart(r.value); });
+      nowBtn.addEventListener('click', () => win.setFullScreen(!nowBtn.dataset.full));
+      win.onFullScreen(() => { if (SettingsDialog.isShowing('layout')) showWindowChoice(); });
+    }
+    SettingsDialog.addPage({ id: 'layout', label: 'Layout', panel: $('settings-layout'), onShow: () => { showChoice(); showWindowChoice(); } });
   }
 
   function init() {
@@ -311,6 +333,7 @@ const OnePage = (() => {
     SkyUi.onChange(render);
     Holidays.onChange(render);
     Store.onSettingsChange(applySettings);
+    Moonlight.onOpacity(applyOpacity);
     setInterval(() => { if (isVisible()) renderGlance(); }, 30000); // "in 25m"
     applySettings();
     initSettings();

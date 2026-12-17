@@ -29,6 +29,8 @@
 //                 "stars": { "cards": bool },   // constellations behind the top of the day cards (starsUi.js); banner mode "stars" = night sky
 //                 "weather": { "enabled": bool, "unit": "f"|"c" },   // forecast on the day cards (weather.js)
 //                 "sky": { "moon": bool, "seasons": bool, "sun": bool, "place": { "label", "lat", "lon" } | null },  // see skyUi.js
+//                 "moonlight": { "enabled", "strength" 0-100, "art", "cards", "banner", "timeOfDay", "glow", "glowStrength" 0-100, "candle",
+//                                 "overrideArt", "artNew", "artFull", "overrideCards", "cardsNew", "cardsFull", "overrideBanner", "bannerNew", "bannerFull" },  // see moonlight.js
 //                 "holidays": { "enabled": bool, "chosen": { "<holiday id>": bool },   // only where the default was changed
 //                               "custom": [{ "id", "group", "name", "holidays": [{ "id", "name", "rule" }] }],
 //                               "loose": [{ "id", "name", "rule" }] } },  // own holidays in no category; see holidays.js   // false = "From your helper" hidden in Suggested Tasks
@@ -80,6 +82,9 @@ const Store = (() => {
     const label = typeof p.label === 'string' && p.label.trim() ? p.label.trim().slice(0, 80) : `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
     return { label, lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
   }
+  // Moonlight's take-over opacities (new moon -> full moon). Visible even on moonless nights.
+  const MOON_DEFAULTS = { strength: 70, artNew: 60, artFull: 100, cardsNew: 60, cardsFull: 35, bannerNew: 60, bannerFull: 100 };
+
   // Holidays: which are on (only changes from the defaults) and people's own categories.
   const HOLIDAY_GROUPS = ['national', 'religious', 'fun'];
   const cleanLine = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -120,6 +125,7 @@ const Store = (() => {
     const sky = (s && s.sky) || {};
     const weather = (s && s.weather) || {};
     const stars = (s && s.stars) || {};
+    const moon = (s && s.moonlight) || {};
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
@@ -144,6 +150,15 @@ const Store = (() => {
       weather: { enabled: weather.enabled === true, unit: weather.unit === 'c' ? 'c' : 'f' },
       sky: { moon: sky.moon === true, seasons: sky.seasons === true, sun: sky.sun === true, place: cleanPlace(sky.place) },
       holidays: cleanHolidays(s && s.holidays),
+      moonlight: {
+        enabled: moon.enabled === true, strength: percent(moon.strength, 0, 70),
+        art: moon.art !== false, cards: moon.cards !== false, banner: moon.banner !== false, timeOfDay: moon.timeOfDay !== false,
+        glow: moon.glow === true, glowStrength: percent(moon.glowStrength, 0, 50), candle: moon.candle !== false,
+        // Take over from Background and Images: the moon sets these opacities (new moon -> full moon).
+        overrideArt: moon.overrideArt === true, artNew: percent(moon.artNew, 0, MOON_DEFAULTS.artNew), artFull: percent(moon.artFull, 0, MOON_DEFAULTS.artFull),
+        overrideCards: moon.overrideCards === true, cardsNew: percent(moon.cardsNew, 10, MOON_DEFAULTS.cardsNew), cardsFull: percent(moon.cardsFull, 10, MOON_DEFAULTS.cardsFull),
+        overrideBanner: moon.overrideBanner === true, bannerNew: percent(moon.bannerNew, 0, MOON_DEFAULTS.bannerNew), bannerFull: percent(moon.bannerFull, 0, MOON_DEFAULTS.bannerFull),
+      },
     };
   }
   function cleanGsync(g) {
@@ -171,6 +186,17 @@ const Store = (() => {
       run(d) {
         if (d.sections.some((s) => /^anniversar/i.test(s.name))) return;
         d.sections.push({ id: uid(), name: 'Anniversaries', hue: HUE_MIN, color: ANNIVERSARY_GOLD });
+      },
+    },
+    {
+      // The first moonlight defaults left pictures nearly invisible on moonless nights. Values
+      // still on those first defaults move to the new ones; values the person chose stay.
+      id: 'moonlight-brighter-defaults',
+      run(d) {
+        const m = d.settings && d.settings.moonlight;
+        if (!m) return;
+        const FIRST = { strength: 60, artNew: 10, artFull: 70, cardsNew: 90, cardsFull: 45, bannerNew: 20, bannerFull: 75 };
+        for (const [k, v] of Object.entries(FIRST)) if (m[k] === v) m[k] = MOON_DEFAULTS[k];
       },
     },
   ];
@@ -693,6 +719,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateMoonlightSettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, moonlight: { ...data.settings.moonlight, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateHolidaySettings(patch) {
     data.settings = cleanSettings({ ...data.settings, holidays: { ...data.settings.holidays, ...patch } });
     persist();
@@ -770,7 +801,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateHolidaySettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateHolidaySettings, updateMoonlightSettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     sharedSnapshot, applySynced,

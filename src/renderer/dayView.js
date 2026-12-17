@@ -163,7 +163,7 @@ const DayView = (() => {
   }
 
   function applyCardOpacity() {
-    const { opacity } = Store.settings().cards;
+    const opacity = Moonlight.opacity('cards'); // the setting, or the moon's (moonlight.js)
     carousel.style.setProperty('--card-opacity', (opacity / 100).toFixed(2));
     carousel.classList.toggle('see-through', opacity < 100);
   }
@@ -297,6 +297,7 @@ const DayView = (() => {
     Weather.onChange(() => render({ animate: false }));
     StarsUi.onChange(() => render({ animate: false }));
     Store.onSettingsChange(applyCardOpacity);
+    Moonlight.onOpacity(applyCardOpacity);
     applyCardOpacity();
     render({ animate: false });
   }

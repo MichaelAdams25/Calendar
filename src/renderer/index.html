@@ -408,6 +408,14 @@
             <label class="sort-choice"><input type="radio" name="start-view" value="day"><span><b>Days</b><small>The day cards.</small></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="month"><span><b>Month</b></span></label>
             <label class="sort-choice"><input type="radio" name="start-view" value="year"><span><b>Year</b></span></label>
+            <div id="window-start-box" class="weather-box">
+              <span class="field-label">Open the app as</span>
+              <label class="sort-choice"><input type="radio" name="window-start" value="normal"><span><b>A window</b><small>The usual size, with the title bar.</small></span></label>
+              <label class="sort-choice"><input type="radio" name="window-start" value="maximized"><span><b>Maximized</b><small>Fills the screen; the taskbar stays visible.</small></span></label>
+              <label class="sort-choice"><input type="radio" name="window-start" value="fullscreen"><span><b>Full screen</b><small>Covers the whole screen, taskbar too.</small></span></label>
+              <p class="g-hint">Used the next time Daystar Calendar opens. Press F11 at any time to switch full screen on or off; Esc also leaves it.</p>
+              <button type="button" id="window-fullscreen-now" class="g-btn small">Go full screen now</button>
+            </div>
           </section>
           <section id="settings-sky" class="settings-page hidden" aria-labelledby="settings-sky-title">
             <h3 id="settings-sky-title">Sun and Moon</h3>
@@ -440,6 +448,54 @@
               <label class="art-toggle"><input type="checkbox" id="stars-cards"> Show the evening constellations across the top of the day cards</label>
               <p class="g-hint">The sky at 9 PM on each day, for your location (or your time zone if none is chosen), so it changes through the year. The front card names them and the season.</p>
               <p class="g-hint">For the top banner, choose <button type="button" id="stars-banner-link" class="inline-link">Night sky under Background and Images</button>.</p>
+            </div>
+            <div id="moonlight-box" class="weather-box ml-box">
+              <span class="field-label">Moonlight and glow</span>
+              <label class="art-toggle"><input type="checkbox" id="ml-enabled"> Moonlight: brighten and dim with the moon</label>
+              <p class="g-hint">Near a full moon, the background picture gets brighter and clearer, with a soft white light from above and a faint sheen on the cards. Near a new moon it all dims.</p>
+              <div id="ml-options" class="ml-options">
+                <div class="ml-slider"><label for="ml-strength">Strength</label><input type="range" id="ml-strength" min="0" max="100" step="1"><output id="ml-strength-value" for="ml-strength"></output></div>
+                <div class="ml-checks" role="group" aria-label="What the moonlight lights up">
+                  <label class="art-toggle"><input type="checkbox" id="ml-art"> Background picture</label>
+                  <label class="art-toggle"><input type="checkbox" id="ml-cards"> Cards and panels</label>
+                  <label class="art-toggle"><input type="checkbox" id="ml-banner"> Top banner</label>
+                </div>
+                <div class="ml-override">
+                  <span class="field-label">Take over from Background and Images</span>
+                  <p class="g-hint">Tick one to let the moon set it instead of your own slider, from its new-moon value to its full-moon value. When following the time of day, your own setting is used in daylight and the moon's after dark.</p>
+                  <label class="art-toggle"><input type="checkbox" id="ml-ov-art"> Image opacity</label>
+                  <div class="ml-ov-range" id="ml-ov-art-range">
+                    <div class="ml-slider"><label for="ml-art-new">New moon</label><input type="range" id="ml-art-new" min="0" max="100" step="1"><output id="ml-art-new-value" for="ml-art-new"></output></div>
+                    <div class="ml-slider"><label for="ml-art-full">Full moon</label><input type="range" id="ml-art-full" min="0" max="100" step="1"><output id="ml-art-full-value" for="ml-art-full"></output></div>
+                  </div>
+                  <label class="art-toggle"><input type="checkbox" id="ml-ov-cards"> Card opacity</label>
+                  <div class="ml-ov-range" id="ml-ov-cards-range">
+                    <div class="ml-slider"><label for="ml-cards-new">New moon</label><input type="range" id="ml-cards-new" min="10" max="100" step="1"><output id="ml-cards-new-value" for="ml-cards-new"></output></div>
+                    <div class="ml-slider"><label for="ml-cards-full">Full moon</label><input type="range" id="ml-cards-full" min="10" max="100" step="1"><output id="ml-cards-full-value" for="ml-cards-full"></output></div>
+                  </div>
+                  <label class="art-toggle"><input type="checkbox" id="ml-ov-banner"> Banner opacity</label>
+                  <div class="ml-ov-range" id="ml-ov-banner-range">
+                    <div class="ml-slider"><label for="ml-banner-new">New moon</label><input type="range" id="ml-banner-new" min="0" max="100" step="1"><output id="ml-banner-new-value" for="ml-banner-new"></output></div>
+                    <div class="ml-slider"><label for="ml-banner-full">Full moon</label><input type="range" id="ml-banner-full" min="0" max="100" step="1"><output id="ml-banner-full-value" for="ml-banner-full"></output></div>
+                  </div>
+                </div>
+              </div>
+              <label class="art-toggle"><input type="checkbox" id="ml-glow"> Glow around the cards</label>
+              <p class="g-hint">A stronger glow around the front day card, the One-Page panels and the months in the Year view, brightest at a full moon.</p>
+              <div id="ml-glow-options" class="ml-options">
+                <div class="ml-slider"><label for="ml-glow-strength">Glow</label><input type="range" id="ml-glow-strength" min="0" max="100" step="1"><output id="ml-glow-strength-value" for="ml-glow-strength"></output></div>
+                <label class="art-toggle"><input type="checkbox" id="ml-candle"> Warm, candle-like glow after dark</label>
+                <p class="g-hint">Cool white in daylight, golden at dusk, and a soft candle orange at night.</p>
+              </div>
+              <label class="art-toggle"><input type="checkbox" id="ml-time"> Follow the time of day</label>
+              <p class="g-hint">The moonlight shows after dark and fades out in daylight, and the glow is stronger at night. Uses sunrise and sunset for your location (or a guess from your time zone if none is chosen).</p>
+              <p id="ml-now" class="date-summary" aria-live="polite"></p>
+              <details id="ml-preview" class="sky-coords">
+                <summary>Preview another moon or time of day</summary>
+                <div class="ml-slider"><label for="ml-prev-moon">Moon</label><input type="range" id="ml-prev-moon" min="0" max="100" step="1"><output id="ml-prev-moon-value" for="ml-prev-moon"></output></div>
+                <div class="ml-slider"><label for="ml-prev-time">Time</label><input type="range" id="ml-prev-time" min="0" max="100" step="1"><output id="ml-prev-time-value" for="ml-prev-time"></output></div>
+                <div class="inline-row"><button type="button" id="ml-prev-reset" class="g-btn small">Back to now</button><span class="g-hint">The preview lasts only while this is open.</span></div>
+              </details>
             </div>
             <div id="weather-box" class="weather-box">
               <span class="field-label">Weather</span>
@@ -561,6 +617,7 @@
   <script src="dayTheme.js"></script>
   <script src="skyUi.js"></script>
   <script src="holidaySettings.js"></script>
+  <script src="moonlight.js"></script>
   <script src="weather.js"></script>
   <script src="starsUi.js"></script>
   <script src="todos.js"></script>

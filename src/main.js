@@ -16,6 +16,7 @@ const { registerEmailHelper } = require('./emailHelper');
 const { registerArtScheme, registerArt } = require('./art');
 const { registerWeather } = require('./weather');
 const { registerUpdates } = require('./updates');
+const { registerWindowMode, applyStart } = require('./windowMode');
 
 registerArtScheme(); // must happen before the app is ready
 
@@ -117,6 +118,8 @@ function createWindow() {
   });
   wc.on('did-finish-load', () => console.log('[page loaded]'));
 
+  applyStart(mainWindow); // normal, maximized or full screen (Settings > Layout)
+
   // Closing hides to the tray instead of quitting.
   mainWindow.on('close', (e) => {
     if (quitting || !tray) return;
@@ -136,6 +139,7 @@ app.whenReady().then(() => {
   }
   registerDataIpc();
   ipcMain.handle('app:version', () => app.getVersion());
+  registerWindowMode({ getWindow: () => mainWindow }); // before the window is made, for its F11 key
   registerGoogle({ getWindow: () => mainWindow });
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });

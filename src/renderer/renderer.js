@@ -38,9 +38,18 @@ views.one.button.addEventListener('click', () => showView('one'));
 views.month.button.addEventListener('click', () => showView('month'));
 views.year.button.addEventListener('click', () => showView('year'));
 
+// Full screen (F11 is handled by the main process): Esc leaves it when nothing else is open.
+let fullScreen = false;
+window.calendarApi?.window?.isFullScreen().then((on) => { fullScreen = on; });
+window.calendarApi?.window?.onFullScreen((on) => { fullScreen = on; });
+
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
   if (document.querySelector('.modal:not(.hidden)')) return;
+  if (e.key === 'Escape' && fullScreen && !document.querySelector('#opacity-bar:not(.hidden)')) {
+    window.calendarApi.window.setFullScreen(false);
+    return;
+  }
   if (currentView === 'day') {
     if (e.key === 'ArrowLeft') DayView.step(-1);
     else if (e.key === 'ArrowRight') DayView.step(1);
@@ -112,6 +121,7 @@ scheduleTick();
 Promise.all([Store.load(), GCal.init()]).then(() => {
   SkyUi.init(); // before the views, which listen to it
   HolidaySettings.init(); // sets up Holidays from the settings before the views draw
+  Moonlight.init();
   Weather.init();
   StarsUi.init();
   DayView.init();
@@ -137,6 +147,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   TextSettings.init();
   SkyUi.initSettings();
   HolidaySettings.initSettings();
+  Moonlight.initSettings();
   EmailHelper.init();
   DeviceSync.init();
   GooglePush.init();
