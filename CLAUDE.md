@@ -139,3 +139,4 @@ Local Windows desktop calendar for tracking to-dos and goals, named **Daystar Ca
 35. Moonlight and glow (Sun and Moon page): the picture, banner and cards brighten and dim with the real moon, optionally only after dark, and an optional card glow that turns from cool white to candle orange as it gets dark; with a preview. "Open the app as" a window, maximized or full screen (Layout), F11 anywhere.
 36. Version 0.3.0 (holidays, version label, moonlight and glow, window choice), built for a GitHub Release so installed copies are told about it.
 37. "Update now": installed copies download the new release and install it into their own folder, then reopen (Windows asks for permission in Program Files). Copies on 0.3.0 still need one manual update to get it.
+38. Version 0.3.1: the first release with Update now.
