@@ -145,7 +145,11 @@ app.whenReady().then(() => {
   registerArt({ getWindow: () => mainWindow });
   registerWeather();
   // In test mode CALENDAR_UPDATE_URL can stand in for GitHub (e.g. a local fake release).
-  registerUpdates(TEST_MODE && process.env.CALENDAR_UPDATE_URL ? { endpoint: process.env.CALENDAR_UPDATE_URL } : {});
+  registerUpdates({
+    ...(TEST_MODE && process.env.CALENDAR_UPDATE_URL ? { endpoint: process.env.CALENDAR_UPDATE_URL } : {}),
+    getWindow: () => mainWindow,
+    quitApp: quit, // really quit (not to the tray) so the installer can replace the files
+  });
   const suggestions = registerSuggestions({ getWindow: () => mainWindow });
   const aiHelpers = registerAiHelpers({ getWindow: () => mainWindow });
   registerEmailHelper({ getWindow: () => mainWindow, suggestionsDir: suggestions.dir, find: () => aiHelpers.find('claude') });

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { createUpdates, compareVersions, fromRelease, CHECK_EVERY_MS } = require('../src/updateCheck');
+const { createUpdates, compareVersions, fromRelease, cleanDownload, CHECK_EVERY_MS } = require('../src/updateCheck');
 
 let failed = 0, passed = 0;
 function ok(cond, name) {
@@ -111,7 +111,26 @@ const release = (tag, extra = {}) => ({ status: 200, body: { tag_name: tag, name
     ok(!s.disabled && !s.latest, 'damaged file: defaults');
   }
 
-  fs.rmSync(dir, { recursive: true, force: true });
-  console.log(`test-updates: ${passed} passed, ${failed} failed`);
+  
+// "Update now": which download a release offers.
+{
+  const asset = (over = {}) => ({ name: 'Daystar.Calendar.zip', size: 159097478, digest: 'sha256:' + 'a'.repeat(64), browser_download_url: 'https://github.com/MichaelAdams25/Calendar/releases/download/v0.3.0/Daystar.Calendar.zip', ...over });
+  const rel = (assets) => fromRelease({ tag_name: 'v0.3.0', html_url: 'https://github.com/MichaelAdams25/Calendar/releases/tag/v0.3.0', assets });
+  const d = rel([asset()]).download;
+  ok(d && d.size === 159097478 && d.sha256 === 'a'.repeat(64) && d.url.endsWith('/v0.3.0/Daystar.Calendar.zip'), 'download: the zip with its size and fingerprint');
+  ok(rel([asset({ name: 'notes.txt' }), asset()]).download.name === 'Daystar.Calendar.zip', 'download: only a .zip');
+  ok(rel([asset({ browser_download_url: 'https://github.com/someone-else/Calendar/releases/download/v0.3.0/x.zip' })]).download === null, 'download: never from another repository');
+  ok(rel([asset({ browser_download_url: 'https://evil.example/Daystar.Calendar.zip' })]).download === null, 'download: never from another site');
+  ok(rel([asset({ size: 12 })]).download === null, 'download: a tiny file is refused');
+  ok(rel([asset({ digest: undefined })]).download.sha256 === null, 'download: no fingerprint given -> none (size still checked)');
+  ok(rel([]).download === null, 'download: a release without files offers none');
+  ok(cleanDownload({ url: 'http://127.0.0.1:5000/x.zip', size: 5000000 }, 'http://127.0.0.1:5000/') !== null, 'download: test mode allows its own stand-in');
+  const file = freshFile();
+  fs.writeFileSync(file, JSON.stringify({ latest: { version: '0.3.0', url: 'x', download: { url: 'https://evil.example/a.zip', size: 5000000 } } }));
+  ok(createUpdates({ current: '0.2.0', file, fetchImpl: fakeGitHub(release('v0.3.0')) }).status().latest.download === null, 'download: a tampered saved file is cleaned');
+}
+
+fs.rmSync(dir, { recursive: true, force: true });
+console.log(`test-updates: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

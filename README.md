@@ -69,9 +69,12 @@ Give one or the other, not both. Keep the folder together: the .exe needs the fi
 ### Releasing an update
 
 Every copy asks GitHub once a day for the newest **release** of this repository and,
-if it's newer than its own version, shows "Daystar Calendar X is available" with a
-Download button that opens the release page. It never downloads or installs anything
-by itself, and nothing about the person is sent. Anyone can switch it off in
+if it's newer than its own version, shows "Daystar Calendar X is available". **Update now**
+downloads the release's zip (only from this repository, checked against GitHub's size and
+SHA-256 fingerprint), installs it into the folder the app runs from and reopens it; people's
+own pictures and suggestions in that folder are kept. In a protected folder such as
+Program Files, Windows asks for permission once. Nothing is downloaded or installed without
+that click, and nothing about the person is sent. Anyone can switch it all off in
 **Settings > Updates > "Prevent the app from updating or looking for updates."**
 
 To publish a new version:
@@ -80,17 +83,18 @@ To publish a new version:
 2. `npm test`, then `npm run build`.
 3. Commit and push.
 4. On GitHub: **Releases > Draft a new release**. Make a tag named after the version
-   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip`,
-   and click **Publish release**. Drafts and pre-releases are ignored by the app.
+   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip`
+   (Update now needs it), and click **Publish release**. Drafts and pre-releases are ignored.
 
 Copies notice it within a day (or straight away with **Check now** in Settings > Updates).
-People update by quitting the app and replacing their Daystar Calendar folder with the
-new one; their to-dos aren't in that folder, so nothing is lost.
+Copies newer than 0.3.0 can click **Update now**; 0.3.0 and older copies are updated by
+quitting the app and replacing their Daystar Calendar folder with the new one. To-dos aren't
+in that folder, so nothing is lost either way.
 
 **Your own copy:** the built app is also installed on this PC in
-`C:\Program Files\CalendarProject` (the same files as `dist/Daystar Calendar/`). To
-update it, quit Daystar Calendar from the tray, run `npm run build`, and copy the new
-`dist/Daystar Calendar` folder over it (Windows asks for administrator rights).
+`C:\Program Files\Daystar Calendar` (the same files as `dist/Daystar Calendar/`). It is
+updated through its own update notice from a published release (or by copying a new
+`dist/Daystar Calendar` folder over it, which needs administrator rights).
 Running `npm start` points the Start Menu shortcut and the startup entry at the
 development version; opening the installed .exe points them back.
 

@@ -42,6 +42,9 @@ contextBridge.exposeInMainWorld('calendarApi', {
     setDisabled: (on) => ipcRenderer.invoke('updates:setDisabled', on),
     skip: (version) => ipcRenderer.invoke('updates:skip', version),
     open: () => ipcRenderer.invoke('updates:open'),
+    install: () => ipcRenderer.invoke('updates:install'),
+    seen: () => ipcRenderer.invoke('updates:seen'),
+    onProgress: (callback) => ipcRenderer.on('updates:progress', (_e, p) => callback(p)),
   },
 
   // To-dos suggested by a helper (JSON files in the "suggestions" folder next to the app)
