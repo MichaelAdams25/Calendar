@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('calendarApi', {
   onClockResync: (callback) => ipcRenderer.on('clock:resync', () => callback()),
+  appVersion: () => ipcRenderer.invoke('app:version'), // "0.2.0" (package.json)
 
   // To-dos and sections
   loadData: () => ipcRenderer.invoke('data:load'),

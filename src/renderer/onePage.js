@@ -44,7 +44,7 @@ const OnePage = (() => {
     $('op-day').textContent = longFmt.format(date);
     $('op-rel').textContent = Dates.relativeLabel(date, today);
     $('op-rel').classList.toggle('is-today', Dates.sameDay(date, today));
-    $('op-holidays').replaceChildren(...Holidays.forDate(date).map((h) => make('li', `holiday holiday-${h.type}`, Holidays.label(h))));
+    $('op-holidays').replaceChildren(...Holidays.forDate(date).map((h) => { const li = make('li', `holiday holiday-${h.type}`, Holidays.label(h)); li.title = Holidays.describe(h); return li; }));
     const seasonChip = SkyUi.seasonChip(date);
     if (seasonChip) $('op-holidays').append(seasonChip);
     const sky = SkyUi.line(date);
@@ -105,7 +105,7 @@ const OnePage = (() => {
     head.append(add);
 
     const body = make('div', 'week-body');
-    for (const h of Holidays.forDate(d)) body.append(make('div', `cell-holiday holiday-${h.type}`, Holidays.label(h)));
+    for (const h of Holidays.forDate(d)) { const tag = make('div', `cell-holiday holiday-${h.type}`, Holidays.label(h)); tag.title = Holidays.describe(h); body.append(tag); }
     const season = SkyUi.cellSeason(d);
     if (season) body.append(season);
     const list = make('div', 'week-list');
@@ -309,6 +309,7 @@ const OnePage = (() => {
     Store.onChange(render);
     GCal.onChange(render);
     SkyUi.onChange(render);
+    Holidays.onChange(render);
     Store.onSettingsChange(applySettings);
     setInterval(() => { if (isVisible()) renderGlance(); }, 30000); // "in 25m"
     applySettings();

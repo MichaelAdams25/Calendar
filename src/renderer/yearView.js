@@ -131,6 +131,7 @@ const YearView = (() => {
     Store.onChange(() => { if (isVisible()) render(); });
     GCal.onChange(() => { if (isVisible()) render(); });
     SkyUi.onChange(() => { if (isVisible()) render(); });
+    Holidays.onChange(() => { if (isVisible()) render(); });
     Store.onSettingsChange(applyOpacity);
     applyOpacity();
   }

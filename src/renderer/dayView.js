@@ -127,7 +127,7 @@ const DayView = (() => {
       const li = document.createElement('li');
       li.className = `holiday holiday-${h.type}`;
       li.textContent = Holidays.label(h);
-      li.title = h.type === 'federal' ? 'Federal holiday' : 'Observance';
+      li.title = Holidays.describe(h);
       return li;
     }));
     const seasonChip = SkyUi.seasonChip(date);
@@ -293,6 +293,7 @@ const DayView = (() => {
     Store.onChange(() => render());
     GCal.onChange(() => render());
     SkyUi.onChange(() => render({ animate: false }));
+    Holidays.onChange(() => render({ animate: false }));
     Weather.onChange(() => render({ animate: false }));
     StarsUi.onChange(() => render({ animate: false }));
     Store.onSettingsChange(applyCardOpacity);

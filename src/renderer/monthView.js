@@ -35,7 +35,7 @@ const MonthView = (() => {
       const tag = document.createElement('div');
       tag.className = `cell-holiday holiday-${h.type}`;
       tag.textContent = Holidays.label(h);
-      tag.title = `${Holidays.label(h)} (${h.type === 'federal' ? 'federal holiday' : 'observance'})`;
+      tag.title = `${Holidays.label(h)}\n${Holidays.describe(h)}`;
       cell.appendChild(tag);
     }
     const season = SkyUi.cellSeason(d);
@@ -118,6 +118,7 @@ const MonthView = (() => {
     Store.onChange(render);
     GCal.onChange(render);
     SkyUi.onChange(render);
+    Holidays.onChange(render);
     Store.onSettingsChange(applyOpacity);
     applyOpacity();
     render();

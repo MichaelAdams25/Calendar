@@ -18,7 +18,7 @@
       <div class="clock">
         <div class="clock-time" id="clock-time">--:--:--</div>
         <div class="clock-date" id="clock-date"></div>
-        <div class="clock-zone" id="clock-zone"></div>
+        <div class="clock-zone"><span id="clock-zone"></span><span class="app-version" id="app-version" hidden></span></div>
       </div>
       <button id="open-create-task" class="create-task-btn" title="Create a task (N)"><span class="plus">+</span><span>Create<span class="label-long"> Task</span></span></button>
       <button id="open-suggest" class="header-btn suggest-btn">Suggested<span class="label-long"> Tasks</span><span id="suggest-badge" class="suggest-badge hidden"></span></button>
@@ -512,6 +512,16 @@
             <h3 id="settings-sync-title">Sync</h3>
             <div id="sync-body" class="sync-body"></div>
           </section>
+          <section id="settings-holidays" class="settings-page hidden" aria-labelledby="settings-holidays-title">
+            <h3 id="settings-holidays-title">Holidays</h3>
+            <p class="g-text">Choose which holidays show on the calendar: a whole group, a category, or one at a time. They're all worked out on this device, for any year.</p>
+            <label class="art-toggle"><input type="checkbox" id="holidays-enabled"> Show holidays</label>
+            <div id="holidays-body" class="hol-body">
+              <input id="holidays-search" class="text-input" type="search" placeholder="Find a holiday" aria-label="Find a holiday" autocomplete="off">
+              <div id="holidays-tree" class="hol-tree"></div>
+              <p class="g-hint">Gold holidays are public holidays (days off). Your choices and your own holidays are saved on this device only.</p>
+            </div>
+          </section>
           <section id="settings-updates" class="settings-page hidden" aria-labelledby="settings-updates-title">
             <h3 id="settings-updates-title">Updates</h3>
             <div id="updates-body" class="sync-body"></div>
@@ -550,6 +560,7 @@
   <script src="googleDialog.js"></script>
   <script src="dayTheme.js"></script>
   <script src="skyUi.js"></script>
+  <script src="holidaySettings.js"></script>
   <script src="weather.js"></script>
   <script src="starsUi.js"></script>
   <script src="todos.js"></script>

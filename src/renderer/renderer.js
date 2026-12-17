@@ -92,6 +92,16 @@ function scheduleTick() {
 }
 
 window.calendarApi?.onClockResync(scheduleTick);
+
+// "app v0.2.0" after the time zone. Where calendarApi.appVersion is missing (the phone), nothing shows.
+(async () => {
+  const el = document.getElementById('app-version');
+  if (!el || !window.calendarApi?.appVersion) return;
+  try {
+    const v = await window.calendarApi.appVersion();
+    if (v) { el.textContent = `app v${v}`; el.hidden = false; }
+  } catch (err) { console.error('[version]', err); }
+})();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleTick(); });
 
 // ---- Start --------------------------------------------------------------------
@@ -101,6 +111,7 @@ scheduleTick();
 // Load saved sections, to-dos and synced Google events before drawing the views.
 Promise.all([Store.load(), GCal.init()]).then(() => {
   SkyUi.init(); // before the views, which listen to it
+  HolidaySettings.init(); // sets up Holidays from the settings before the views draw
   Weather.init();
   StarsUi.init();
   DayView.init();
@@ -125,6 +136,7 @@ Promise.all([Store.load(), GCal.init()]).then(() => {
   Todos.initSettings();
   TextSettings.init();
   SkyUi.initSettings();
+  HolidaySettings.initSettings();
   EmailHelper.init();
   DeviceSync.init();
   GooglePush.init();

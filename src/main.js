@@ -4,7 +4,7 @@
 // Closing the window hides it to the system tray so reminders keep working.
 // "Quit Daystar Calendar" in the tray menu really exits.
 
-const { app, BrowserWindow, Notification, powerMonitor } = require('electron');
+const { app, BrowserWindow, Notification, powerMonitor, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { registerDataIpc, dataFile } = require('./dataStore');
@@ -135,6 +135,7 @@ app.whenReady().then(() => {
     ensureStartMenuShortcut();
   }
   registerDataIpc();
+  ipcMain.handle('app:version', () => app.getVersion());
   registerGoogle({ getWindow: () => mainWindow });
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });

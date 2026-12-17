@@ -56,6 +56,7 @@ button { font-family: inherit; }
 .clock-time { font-size: 40px; font-weight: 300; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .clock-date { font-size: calc(17px * var(--text-scale)); margin-top: 2px; }
 .clock-zone { font-size: calc(12px * var(--text-scale)); color: var(--muted); margin-top: 4px; }
+.app-version { margin-left: 0.6em; opacity: 0.75; }
 
 .view-toggle { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px; }
 .view-toggle button {
@@ -1604,3 +1605,38 @@ textarea.text-input { resize: vertical; min-height: 64px; line-height: 1.4; }
 .card-stars .star-names text { opacity: 0.6; }
 .sky-stars { color: #b9c8e6; white-space: nowrap; }
 .day-card:not(.is-focus) .sky-stars { display: none; }
+
+/* ---- Settings > Holidays ---- */
+.hol-body { display: flex; flex-direction: column; gap: 10px; }
+.hol-body.is-off .hol-tree { opacity: 0.45; }
+.hol-tree { display: flex; flex-direction: column; gap: 8px; }
+.hol-group { border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.hol-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; list-style: none; font-size: calc(14px * var(--text-scale)); }
+.hol-row::-webkit-details-marker { display: none; }
+.hol-row::before { content: '\25B8'; color: var(--muted); font-size: 0.8em; width: 0.8em; transition: transform 0.15s; }
+details[open] > .hol-row::before { transform: rotate(90deg); }
+.hol-row input[type="checkbox"], .hol-check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; margin: 0; cursor: pointer; }
+.hol-group-row { font-weight: 600; font-size: calc(15px * var(--text-scale)); }
+.hol-name { flex: 1; min-width: 0; }
+.hol-count { color: var(--muted); font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
+.hol-group-body { padding: 0 10px 10px 22px; display: flex; flex-direction: column; gap: 4px; }
+.hol-cat { border-top: 1px solid var(--border); }
+.hol-cat-body { padding: 0 0 8px 28px; display: flex; flex-direction: column; gap: 6px; }
+.hol-sub { margin: 4px 0 0; color: var(--muted); font-size: calc(12px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.hol-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2px 16px; }
+.hol-item { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: calc(13px * var(--text-scale)); }
+.hol-check { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; }
+.hol-check .hol-name { flex: none; }
+.hol-when { color: var(--muted); font-size: calc(12px * var(--text-scale)); margin-left: auto; text-align: right; white-space: nowrap; }
+.hol-icon { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: calc(14px * var(--text-scale)); line-height: 1; border-radius: 4px; }
+.hol-icon:hover:not(:disabled) { color: #fff; background: var(--cell-hover); }
+.hol-rename { flex: 1; min-width: 0; padding: 4px 8px; }
+.hol-add-cat { align-self: flex-start; margin-top: 8px; }
+.hol-add-cat-form { margin-top: 8px; }
+.hol-add-cat-form .text-input { flex: 1; min-width: 180px; }
+.hol-add { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed var(--border); border-radius: 8px; }
+.hol-add [hidden] { display: none !important; }
+.hol-add-day { width: 5em; }
+.hol-of { color: var(--muted); }
+.hol-mine { display: flex; flex-direction: column; gap: 6px; }
+.hol-create { align-self: flex-start; }

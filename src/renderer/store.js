@@ -28,7 +28,10 @@
 //                 "suggestions": { "helperTab": bool },
 //                 "stars": { "cards": bool },   // constellations behind the top of the day cards (starsUi.js); banner mode "stars" = night sky
 //                 "weather": { "enabled": bool, "unit": "f"|"c" },   // forecast on the day cards (weather.js)
-//                 "sky": { "moon": bool, "seasons": bool, "sun": bool, "place": { "label", "lat", "lon" } | null } },  // see skyUi.js   // false = "From your helper" hidden in Suggested Tasks
+//                 "sky": { "moon": bool, "seasons": bool, "sun": bool, "place": { "label", "lat", "lon" } | null },  // see skyUi.js
+//                 "holidays": { "enabled": bool, "chosen": { "<holiday id>": bool },   // only where the default was changed
+//                               "custom": [{ "id", "group", "name", "holidays": [{ "id", "name", "rule" }] }],
+//                               "loose": [{ "id", "name", "rule" }] } },  // own holidays in no category; see holidays.js   // false = "From your helper" hidden in Suggested Tasks
 //   "hiddenEvents": ["<calendarId>|<eventId>"],  // Google events turned into to-dos (hidden here)
 //   Tasks/series may carry "origin": { "type": "google", "eventId", "seriesId"|null } when made from a Google event.
 //   "gsync":    { "calendarId", "map": { "<t:id|s:id>": { "eventId", "hash" } }, "lastPush", "lastError" }
@@ -77,6 +80,34 @@ const Store = (() => {
     const label = typeof p.label === 'string' && p.label.trim() ? p.label.trim().slice(0, 80) : `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
     return { label, lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
   }
+  // Holidays: which are on (only changes from the defaults) and people's own categories.
+  const HOLIDAY_GROUPS = ['national', 'religious', 'fun'];
+  const cleanLine = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const cleanId = (v) => (typeof v === 'string' && /^[\w.-]{1,80}$/.test(v) ? v : null);
+  const intIn = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  function cleanHolidayRule(r) {
+    if (!r || typeof r !== 'object') return null;
+    if (r.type === 'yearly' && intIn(r.month, 1, 12) && intIn(r.day, 1, 31)) return { type: 'yearly', month: r.month, day: r.day };
+    if (r.type === 'nth' && intIn(r.month, 1, 12) && intIn(r.weekday, 0, 6) && (intIn(r.n, 1, 4) || r.n === -1)) return { type: 'nth', month: r.month, weekday: r.weekday, n: r.n };
+    if (r.type === 'once' && isIsoDate(r.date)) return { type: 'once', date: r.date };
+    return null;
+  }
+  // People's own holidays: [{ id 'c.*', name, rule }]
+  const cleanOwnHolidays = (list) => (Array.isArray(list) ? list : []).slice(0, 200).map((x) => {
+    const hid = cleanId(x && x.id), hname = cleanLine(x && x.name, 80), rule = cleanHolidayRule(x && x.rule);
+    return hid && hid.startsWith('c.') && hname && rule ? { id: hid, name: hname, rule } : null;
+  }).filter(Boolean);
+  function cleanHolidays(h) {
+    h = h || {};
+    const chosen = {};
+    for (const [k, v] of Object.entries(h.chosen && typeof h.chosen === 'object' ? h.chosen : {})) if (cleanId(k) && typeof v === 'boolean') chosen[k] = v;
+    const custom = (Array.isArray(h.custom) ? h.custom : []).slice(0, 100).map((c) => {
+      const id = cleanId(c && c.id), name = cleanLine(c && c.name, 60);
+      if (!id || !id.startsWith('c.') || !name || !HOLIDAY_GROUPS.includes(c.group)) return null;
+      return { id, group: c.group, name, holidays: cleanOwnHolidays(c.holidays) };
+    }).filter(Boolean);
+    return { enabled: h.enabled !== false, chosen, custom, loose: cleanOwnHolidays(h.loose) };
+  }
   function cleanSettings(s) {
     const art = (s && s.art) || {};
     const gp = (s && s.googlePush) || {};
@@ -112,6 +143,7 @@ const Store = (() => {
       stars: { cards: stars.cards === true },
       weather: { enabled: weather.enabled === true, unit: weather.unit === 'c' ? 'c' : 'f' },
       sky: { moon: sky.moon === true, seasons: sky.seasons === true, sun: sky.sun === true, place: cleanPlace(sky.place) },
+      holidays: cleanHolidays(s && s.holidays),
     };
   }
   function cleanGsync(g) {
@@ -661,6 +693,11 @@ const Store = (() => {
     persist();
     for (const fn of settingsListeners) fn(data.settings);
   }
+  function updateHolidaySettings(patch) {
+    data.settings = cleanSettings({ ...data.settings, holidays: { ...data.settings.holidays, ...patch } });
+    persist();
+    for (const fn of settingsListeners) fn(data.settings);
+  }
   function updateSuggestionSettings(patch) {
     data.settings = cleanSettings({ ...data.settings, suggestions: { ...data.settings.suggestions, ...patch } });
     persist();
@@ -733,7 +770,7 @@ const Store = (() => {
     addSubtask, updateSubtask, focusState, setFocusState,
     series: seriesById, addSeries, updateSeries, deleteSeries, detachOccurrence, replaceTaskWithSeries, replaceSeriesWithTask,
     allTasks, allSeries, wasFired, markFired, snoozes, addSnooze, removeSnooze,
-    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
+    settings, updateArtSettings, updateCardSettings, updateBannerSettings, updateBannerPlain, updateLayoutSettings, updateTextSettings, updateGooglePushSettings, updateSuggestionSettings, updateSkySettings, updateHolidaySettings, updateWeatherSettings, updateStarsSettings, onSettingsChange: (fn) => settingsListeners.add(fn),
     gsync, setGsync,
     isEventHidden, adoptEvent,
     sharedSnapshot, applySynced,
