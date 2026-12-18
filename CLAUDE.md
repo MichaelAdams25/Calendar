@@ -143,4 +143,5 @@ Local Windows desktop calendar for tracking to-dos and goals, named **Daystar Ca
 37. "Update now": installed copies download the new release and install it into their own folder, then reopen (Windows asks for permission in Program Files). Copies on 0.3.0 still need one manual update to get it.
 38. Version 0.3.1: the first release with Update now.
 39. Open artwork folder moved above the thumbnails; pictures can come from the Windows desktop background (theme, slideshow or Spotlight) and can change every few minutes or hours.
-40. Version 0.3.2: the first update meant to arrive through Update now (from 0.3.1).
+40. Version 0.3.2: the first update meant to arrive through Update now (from 0.3.1). It did (UAC, copy, reopen all worked), but the update box flickered.
+41. Version 0.3.3: the update box no longer flickers (progress updates in place, one slide-in).

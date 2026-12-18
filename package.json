@@ -1,7 +1,7 @@
 {
   "name": "calendar-project",
   "productName": "Daystar Calendar",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Local desktop calendar for tracking to-dos and goals",
   "main": "src/main.js",
   "private": true,
