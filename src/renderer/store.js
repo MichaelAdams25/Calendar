@@ -20,7 +20,7 @@
 //   "focusLog": { "<task id>|<date>|<time>": { started, nudged, rested, checked, until, stopped } },  // times in ms
 //   "suggestionLog": { "<key>": handledAtMs },                       // a helper's suggestions that were added or dismissed
 //   "snoozes":  [{ "id", "taskId", "fireAt" }],
-//   "settings": { "art": { "enabled": bool, "opacity": 0-100 }, "banner": { "mode": "same"|"own"|"off"|"stars", "image": file name, "opacity": 0-100,
+//   "settings": { "art": { "enabled": bool, "opacity": 0-100, "source": "folder"|"windows"|"both", "cycle": minutes (0 = once a day) }, "banner": { "mode": "same"|"own"|"off"|"stars", "image": file name, "opacity": 0-100,
 //                             "plain": { "color", "color2", "style", "opacity" } },   // see bannerColors.js
 //                 "layout": { "start": "day"|"one"|"month"|"year" },
 //                 "cards": { "opacity": 10-100, "sort": "section"|"time", "hideEmpty": bool (Day view only) },
@@ -129,7 +129,12 @@ const Store = (() => {
     // Older files have "strength" (0-100), which meant 20-85% opacity.
     const oldOpacity = Number.isFinite(art.strength) ? 20 + art.strength * 0.65 : 53;
     return {
-      art: { enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)) },
+      art: {
+        enabled: art.enabled !== false, opacity: percent(art.opacity, 0, percent(oldOpacity, 0, 53)),
+        // Where pictures come from, and how often they change (minutes; 0 = once a day).
+        source: ['folder', 'windows', 'both'].includes(art.source) ? art.source : 'folder',
+        cycle: Number.isInteger(art.cycle) && art.cycle >= 0 && art.cycle <= 1440 ? art.cycle : 0,
+      },
       cards: { opacity: percent(cards.opacity, 10, 100), sort: cards.sort === 'time' ? 'time' : 'section', hideEmpty: cards.hideEmpty === true },
       googlePush: { enabled: gp.enabled !== false },
       banner: {

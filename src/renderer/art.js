@@ -10,6 +10,11 @@
 // The banner shows the day's picture too, or one fixed picture of its own
 // (Store.settings().banner). Pictures whose file name starts with "banner" are
 // only offered for the banner, never shown behind the cards.
+//
+// Store.settings().art.source picks the pictures: the artwork folder, the Windows desktop
+// background (src/windowsBackground.js), or both. art.cycle (minutes, 0 = once a day) moves
+// on to the next picture every so often, crossfading; the same moment always gets the same
+// picture, in every view.
 
 const Art = (() => {
   const layer = document.getElementById('art-layer');
@@ -21,9 +26,11 @@ const Art = (() => {
   const header = document.querySelector('.clock-bar');
   const api = window.calendarApi && window.calendarApi.art;
 
-  let all = [];         // every picture in the folder: [{ name, url }]
+  let all = [];         // every picture to offer (folder + Windows): [{ name, url, source }]
   let images = [];      // the ones for behind the cards
   let folder = '';
+  let folderImages = [], windowsImages = [], windowsInfo = { type: 'none', label: '' };
+  let usingFallback = false; // Windows chosen but it has no pictures: the folder's are used
   let order = [];       // shuffled indexes into images
   const listeners = new Set();
 
@@ -42,11 +49,39 @@ const Art = (() => {
     }
   }
 
+  // With art.cycle, which step of the day it is now (0 when the picture changes once a day).
+  function slot(now = new Date()) {
+    const every = Store.settings().art.cycle;
+    return every ? Math.floor((now.getHours() * 60 + now.getMinutes()) / every) : 0;
+  }
+
   function imageFor(date) {
     if (!images.length) return null;
     const n = images.length;
-    const k = ((dayNumber(date) % n) + n) % n;
+    const k = (((dayNumber(date) * 97 + slot()) % n) + n) % n; // 97: neighbouring days stay apart when cycling
     return images[order[k]];
+  }
+
+  // Picks the pictures for the chosen source.
+  function choose() {
+    const source = Store.settings().art.source;
+    const own = folderImages.filter((im) => !/^banner/i.test(im.name));
+    usingFallback = source === 'windows' && !windowsImages.length;
+    images = source === 'windows' && windowsImages.length ? windowsImages : source === 'both' ? [...own, ...windowsImages] : own;
+    all = [...folderImages, ...windowsImages];
+    buildOrder();
+  }
+
+  // Next change of picture when cycling.
+  let cycleTimer = null;
+  function scheduleCycle() {
+    clearTimeout(cycleTimer);
+    const every = Store.settings().art.cycle;
+    if (!every) return;
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, (Math.floor(mins / every) + 1) * every, 0, 50);
+    cycleTimer = setTimeout(() => { show(DayView.getFocus()); scheduleCycle(); }, Math.max(1000, next - now));
   }
 
   function bannerImage(date) {
@@ -130,10 +165,11 @@ const Art = (() => {
   }
 
   function setImages(payload) {
-    all = payload.images || [];
-    images = all.filter((im) => !/^banner/i.test(im.name));
+    folderImages = payload.images || [];
+    windowsImages = payload.windows || [];
+    windowsInfo = payload.windowsInfo || { type: 'none', label: '' };
     folder = payload.folder || '';
-    buildOrder();
+    choose();
     applySettings();
     show(DayView.getFocus());
     for (const fn of listeners) fn();
@@ -141,6 +177,21 @@ const Art = (() => {
 
   async function init() {
     Store.onSettingsChange(applySettings);
+    // A different source or cycle: pick again and show the picture for now.
+    let stamp = '';
+    const pickStamp = () => { const a = Store.settings().art; return `${a.source}|${a.cycle}`; };
+    stamp = pickStamp();
+    Store.onSettingsChange(() => {
+      const next = pickStamp();
+      if (next === stamp) return;
+      stamp = next;
+      choose();
+      show(DayView.getFocus());
+      scheduleCycle();
+      for (const fn of listeners) fn();
+    });
+    scheduleCycle();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { show(DayView.getFocus()); scheduleCycle(); } });
     Moonlight.onOpacity(applyLooks);
     DayView.onFocusChange((d, step) => show(d, step));
     if (!api) { applySettings(); return; }
@@ -158,7 +209,12 @@ const Art = (() => {
     get all() { return all; },
     get folder() { return folder; },
     openFolder: () => api && api.openFolder(),
-    refresh: async () => { if (api) setImages(await api.list()); },
+    refresh: async () => { if (api) setImages(await (api.rescan ? api.rescan() : api.list())); },
+    get windowsInfo() { return windowsInfo; },
+    get windowsCount() { return windowsImages.length; },
+    get folderCount() { return folderImages.filter((im) => !/^banner/i.test(im.name)).length; },
+    get usingFallback() { return usingFallback; },
+    hasWindows: () => !!(api && api.rescan),
   };
 })();
 
@@ -167,6 +223,7 @@ const Art = (() => {
 const ArtSettings = (() => {
   const $ = (id) => document.getElementById(id);
   const PAGE = 'background';
+  let customMode = false; // "Every … minutes" chosen: keep showing the minutes box
 
   function render() {
     const s = Store.settings().art;
@@ -178,9 +235,28 @@ const ArtSettings = (() => {
     BannerColors.render();
     for (const r of document.querySelectorAll('input[name="banner-mode"]')) r.checked = r.value === banner.mode;
     renderBannerPictures();
+    // Where the pictures come from, and how often they change.
+    const { source, cycle } = s;
+    for (const r of document.querySelectorAll('input[name="art-source"]')) r.checked = r.value === source;
+    const win = Art.windowsInfo;
+    const wn = Art.windowsCount;
+    $('art-windows-info').textContent = !Art.hasWindows() ? ''
+      : win.type === 'solid' ? 'Windows is set to a plain colour, so it has no pictures to share.'
+      : wn ? `From Windows: ${wn} picture${wn === 1 ? '' : 's'} from ${win.label}. Change your Windows background and this follows within a couple of minutes (or click Refresh).`
+      : 'No Windows background pictures were found.';
+    $('art-source-box').hidden = !Art.hasWindows();
+    const preset = [...$('art-cycle').options].some((o) => o.value === String(cycle));
+    $('art-cycle').value = customMode || !preset ? 'custom' : String(cycle);
+    const custom = $('art-cycle').value === 'custom';
+    $('art-cycle-custom').hidden = !custom;
+    $('art-cycle-unit').hidden = !custom;
+    if (custom && document.activeElement !== $('art-cycle-custom')) $('art-cycle-custom').value = cycle || 45;
     const n = Art.images.length;
+    const fromWhere = source === 'windows' && !Art.usingFallback ? 'from your Windows background' : source === 'both' ? 'from the artwork folder and Windows' : 'in the artwork folder';
+    const every = cycle === 1 ? 'minute' : cycle % 60 === 0 ? (cycle === 60 ? 'hour' : `${cycle / 60} hours`) : `${cycle} minutes`;
+    const rhythm = cycle ? `The picture changes every ${every}` : 'Each day gets one';
     $('art-count').textContent = n
-      ? `${n} picture${n === 1 ? '' : 's'} in the artwork folder. Each day gets one, and every picture is used before any repeats.`
+      ? `${n} picture${n === 1 ? '' : 's'} ${fromWhere}. ${rhythm}, and every picture is used before any repeats.${Art.usingFallback ? ' (Windows has no pictures to share right now, so the artwork folder is used.)' : ''}`
       : 'The artwork folder is empty. Add some pictures to it and they appear here automatically.';
     $('art-folder').textContent = Art.folder;
 
@@ -224,6 +300,19 @@ const ArtSettings = (() => {
     $('open-opacity').addEventListener('click', () => { SettingsDialog.close(); OpacityBar.open(); });
     $('art-open-folder').addEventListener('click', () => Art.openFolder());
     $('art-refresh').addEventListener('click', () => Art.refresh());
+    for (const r of document.querySelectorAll('input[name="art-source"]')) {
+      r.addEventListener('change', () => { if (r.checked) Store.updateArtSettings({ source: r.value }); });
+    }
+    $('art-cycle').addEventListener('change', (e) => {
+      customMode = e.target.value === 'custom';
+      if (customMode) { render(); $('art-cycle-custom').focus(); return; }
+      Store.updateArtSettings({ cycle: Number(e.target.value) });
+    });
+    $('art-cycle-custom').addEventListener('change', (e) => {
+      const m = Math.round(Number(e.target.value));
+      if (Number.isFinite(m) && m >= 1 && m <= 1440) Store.updateArtSettings({ cycle: m });
+      else render();
+    });
     Art.onChange(() => { if (SettingsDialog.isShowing(PAGE)) render(); });
   }
 

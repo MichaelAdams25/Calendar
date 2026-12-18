@@ -1665,3 +1665,8 @@ details[open] > .hol-row::before { transform: rotate(90deg); }
 .update-progress { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin: 6px 0 2px; }
 .update-progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
 .toast-error { color: #ffb3b3; font-size: calc(12px * var(--text-scale)); margin-top: 6px; }
+/* Background and Images: where pictures come from, how often they change */
+#art-source-box { display: flex; flex-direction: column; gap: 6px; }
+.art-cycle label { font-size: calc(14px * var(--text-scale)); }
+.art-cycle .num-input { width: calc(80px * var(--text-scale)); }
+.art-source-label { font-size: calc(14px * var(--text-scale)); color: #c9ccd4; }

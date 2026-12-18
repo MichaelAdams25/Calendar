@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('calendarApi', {
   art: {
     list: () => ipcRenderer.invoke('art:list'),
     openFolder: () => ipcRenderer.invoke('art:openFolder'),
+    rescan: () => ipcRenderer.invoke('art:rescan'), // looks at the Windows background again
     onChanged: (callback) => ipcRenderer.on('art:changed', (_e, payload) => callback(payload)),
   },
 
