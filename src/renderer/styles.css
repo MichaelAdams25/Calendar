@@ -1670,3 +1670,4 @@ details[open] > .hol-row::before { transform: rotate(90deg); }
 .art-cycle label { font-size: calc(14px * var(--text-scale)); }
 .art-cycle .num-input { width: calc(80px * var(--text-scale)); }
 .art-source-label { font-size: calc(14px * var(--text-scale)); color: #c9ccd4; }
+.update-toast.no-anim { animation: none; } /* replacing a box that's already showing: no slide-in */

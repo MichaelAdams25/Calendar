@@ -97,6 +97,26 @@ const Updates = (() => {
     return toast;
   }
 
+  // Shows `toast` in the corner. It slides in only when the corner was empty: replacing a box
+  // that's already showing must not replay the slide-in (that looked like flickering).
+  function present(toast, key) {
+    if (!notice.classList.contains('hidden') && notice.firstChild) toast.classList.add('no-anim');
+    toast.dataset.key = key;
+    notice.replaceChildren(toast);
+    notice.classList.remove('hidden');
+  }
+
+  // While downloading, only the words and the bar change: update them in place.
+  function updateProgressInPlace() {
+    const toast = notice.firstChild;
+    if (!toast || toast.dataset.key !== `progress|${progress.phase}`) return false;
+    const body = toast.querySelector('.toast-body');
+    if (body) body.textContent = progressText();
+    const fill = toast.querySelector('.update-progress-fill');
+    if (fill) fill.style.width = `${progress.pct || 0}%`;
+    return true;
+  }
+
   function renderNotice() {
     if (!notice) return;
     // Right after an update: say how it went, once.
@@ -109,13 +129,13 @@ const Updates = (() => {
         actions.append(button('toast-btn primary', 'Release page', () => api.open()));
         toast.append(actions);
       }
-      notice.replaceChildren(toast);
-      notice.classList.remove('hidden');
+      present(toast, `updated|${j.version}`);
       return;
     }
     const v = available() ? status.latest.version : '';
     if (!v || ((v === status.skipped || v === laterFor) && !progress)) { notice.replaceChildren(); notice.classList.add('hidden'); return; }
     const toast = toastShell(`Daystar Calendar ${v} is available`, progress ? null : () => { laterFor = v; renderNotice(); });
+    if (progress && updateProgressInPlace()) return;
     if (progress) {
       toast.append(make('div', 'toast-body', progressText()));
       if (progress.phase === 'download') {
@@ -126,8 +146,7 @@ const Updates = (() => {
         toast.append(bar);
       }
       if (progress.phase === 'install' && status.needsPermission) toast.append(make('div', 'toast-label', 'Windows will ask for permission to change the app\'s folder. Choose Yes to finish.'));
-      notice.replaceChildren(toast);
-      notice.classList.remove('hidden');
+      present(toast, `progress|${progress.phase}`);
       return;
     }
     toast.append(make('div', 'toast-body', status.canInstall
@@ -142,8 +161,7 @@ const Updates = (() => {
       button('toast-btn', 'Skip this version', () => update(api.skip(v))),
     );
     toast.append(actions, make('div', 'toast-label', 'You can turn update checks off in Settings > Updates.'));
-    notice.replaceChildren(toast);
-    notice.classList.remove('hidden');
+    present(toast, `available|${v}`);
   }
 
   function renderPage() {
