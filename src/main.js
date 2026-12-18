@@ -118,7 +118,7 @@ function createWindow() {
   });
   wc.on('did-finish-load', () => console.log('[page loaded]'));
 
-  applyStart(mainWindow); // normal, maximized or full screen (Settings > Layout)
+  applyStart(mainWindow); // normal, maximized or full screen (Settings > Layout and Startup)
 
   // Closing hides to the tray instead of quitting.
   mainWindow.on('close', (e) => {

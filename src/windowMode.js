@@ -1,4 +1,4 @@
-// How the window opens (Settings > Layout): a normal window, maximized, or full screen,
+// How the window opens (Settings > Layout and Startup): a normal window, maximized, or full screen,
 // kept in window.json in the data folder because the main process needs it before the
 // page has loaded. F11 switches full screen on and off at any time.
 //

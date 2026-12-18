@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('calendarApi', {
   onClockResync: (callback) => ipcRenderer.on('clock:resync', () => callback()),
   appVersion: () => ipcRenderer.invoke('app:version'), // "0.2.0" (package.json)
 
-  // How the window opens (Settings > Layout), and full screen (also F11)
+  // How the window opens (Settings > Layout and Startup), and full screen (also F11)
   window: {
     getStart: () => ipcRenderer.invoke('window:getStart'),
     setStart: (mode) => ipcRenderer.invoke('window:setStart', mode),

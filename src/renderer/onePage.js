@@ -287,7 +287,7 @@ const OnePage = (() => {
     render();
   }
 
-  // ---- Settings page "Layout" ----
+  // ---- Settings page "Layout and Startup" ----
 
   function initSettings() {
     const radios = [...document.querySelectorAll('input[name="start-view"]')];
@@ -312,7 +312,7 @@ const OnePage = (() => {
       nowBtn.addEventListener('click', () => win.setFullScreen(!nowBtn.dataset.full));
       win.onFullScreen(() => { if (SettingsDialog.isShowing('layout')) showWindowChoice(); });
     }
-    SettingsDialog.addPage({ id: 'layout', label: 'Layout', panel: $('settings-layout'), onShow: () => { showChoice(); showWindowChoice(); } });
+    SettingsDialog.addPage({ id: 'layout', label: 'Layout and Startup', panel: $('settings-layout'), onShow: () => { showChoice(); showWindowChoice(); } });
   }
 
   function init() {
