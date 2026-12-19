@@ -95,7 +95,9 @@ $opts = @('/R:5', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
 robocopy $Source $Target /E @opts | Out-Null
 $code = $LASTEXITCODE
 if ($code -lt 8) {
-  robocopy (Join-Path $Source 'resources') (Join-Path $Target 'resources') /MIR @opts | Out-Null
+  # google-client.json (the Google connection some copies were given) is excluded, so it is neither
+  # deleted nor replaced by an update.
+  robocopy (Join-Path $Source 'resources') (Join-Path $Target 'resources') /MIR /XF google-client.json @opts | Out-Null
   if ($LASTEXITCODE -ge 8) { $code = $LASTEXITCODE }
 }
 Set-Content -LiteralPath $Result -Value $code

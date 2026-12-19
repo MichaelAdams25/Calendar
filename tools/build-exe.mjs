@@ -7,7 +7,8 @@
 //     Daystar Calendar.exe             double-click to start
 //     artwork/                         the 5 example pictures (your own pictures are NOT copied)
 //     How to use.txt
-//   dist/Daystar Calendar.zip          the same folder, zipped for sending
+//   dist/Daystar Calendar.zip          the same folder, zipped: upload THIS to GitHub Releases (no secret)
+//   dist/Daystar Calendar - with Google.zip   plus the Google client file; hand-sent to testers only
 //
 // Only src/ and package.json go into the app. To-dos, Google sign-ins, settings and
 // helper suggestions live in each person's own %APPDATA%\Calendar, never in the build.
@@ -49,8 +50,6 @@ const [built] = await packager({
   prune: true,
   overwrite: true,
   ignore,
-  // The Google client file (git-ignored) goes next to the exe, in resources/, when it exists.
-  ...(fs.existsSync(path.join(root, 'google-client.json')) ? { extraResource: [path.join(root, 'google-client.json')] } : {}),
   appVersion: pkg.version,
   appCopyright: `© ${new Date().getFullYear()}`,
   win32metadata: {
@@ -62,10 +61,6 @@ const [built] = await packager({
   },
 });
 fs.renameSync(built, finalDir);
-
-if (!fs.existsSync(path.join(finalDir, 'resources', 'google-client.json'))) {
-  console.warn('\nNote: no google-client.json in the project folder, so this build asks people to set up Google Cloud themselves.');
-}
 
 // Example pictures only; the artwork folder in the project holds the owner's own pictures.
 const art = path.join(finalDir, 'artwork');
@@ -102,4 +97,23 @@ Put your own pictures in the "artwork" folder here to use them as backgrounds.
 // Windows' own tar can write zip files.
 execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', zipFile, '-C', outDir, NAME], { stdio: 'inherit' });
 
-console.log(`\nDone:\n  ${finalDir}\n  ${zipFile}`);
+// Second zip for first installs: the same folder plus the Google client file (git-ignored), so
+// the app connects to Google without any setup. Send it by hand to testers you trust, never to
+// GitHub. Updates (Update now) never touch that file. The public zip above has no secret.
+const clientFile = path.join(root, 'google-client.json');
+const googleZip = path.join(outDir, `${NAME} - with Google.zip`);
+fs.rmSync(googleZip, { force: true });
+let withGoogle = false;
+if (fs.existsSync(clientFile)) {
+  const stage = path.join(outDir, 'with-google');
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.cpSync(finalDir, path.join(stage, NAME), { recursive: true });
+  fs.copyFileSync(clientFile, path.join(stage, NAME, 'resources', 'google-client.json'));
+  execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', googleZip, '-C', stage, NAME], { stdio: 'inherit' });
+  fs.rmSync(stage, { recursive: true, force: true });
+  withGoogle = true;
+} else {
+  console.warn('\nNote: no google-client.json in the project folder, so there is no "with Google" zip.');
+}
+
+console.log(`\nDone:\n  ${finalDir}\n  ${zipFile}   <- the one for GitHub Releases (no Google secret)${withGoogle ? `\n  ${googleZip}   <- first install for trusted testers (contains the Google secret; never upload)` : ''}`);

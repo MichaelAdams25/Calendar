@@ -54,6 +54,7 @@ This creates, inside this project:
 | --- | --- |
 | `dist/Daystar Calendar/` | **The app.** Give this whole folder (for example on a USB stick). They double-click **Daystar Calendar.exe** inside it. |
 | `dist/Daystar Calendar.zip` | The same folder zipped, easier to email or upload. They unzip it, then double-click the .exe. |
+| `dist/Daystar Calendar - with Google.zip` | The same plus the Google client file (`google-client.json` from the project folder, git-ignored), so Google works without setup. **Send it by hand to trusted testers for their first install; never upload it to GitHub.** Later updates (Update now) keep that file. |
 
 Give one or the other, not both. Keep the folder together: the .exe needs the files next to it.
 
@@ -83,7 +84,7 @@ To publish a new version:
 2. `npm test`, then `npm run build`.
 3. Commit and push.
 4. On GitHub: **Releases > Draft a new release**. Make a tag named after the version
-   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip`
+   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip` (the one **without** the Google secret, never the "with Google" zip)
    (Update now needs it), and click **Publish release**. Drafts and pre-releases are ignored.
 
 Copies notice it within a day (or straight away with **Check now** in Settings > Updates).
