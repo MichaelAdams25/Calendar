@@ -84,7 +84,7 @@ To publish a new version:
 2. `npm test`, then `npm run build`.
 3. Commit and push.
 4. On GitHub: **Releases > Draft a new release**. Make a tag named after the version
-   with a `v` in front (`v0.3.0`), write what's new, attach `dist/Daystar Calendar.zip` (the one **without** the Google secret, never the "with Google" zip)
+   with a `v` in front (`v0.3.0`), write what's new (paste from `docs/release-notes-<version>.md` if there is one), attach `dist/Daystar Calendar.zip` (the one **without** the Google secret, never the "with Google" zip)
    (Update now needs it), and click **Publish release**. Drafts and pre-releases are ignored.
 
 Copies notice it within a day (or straight away with **Check now** in Settings > Updates).
