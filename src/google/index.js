@@ -18,8 +18,8 @@ const SAFE_LINKS = {
   permissions: 'https://myaccount.google.com/permissions',
 };
 
-function registerGoogle({ getWindow, endpoints = DEFAULT_ENDPOINTS, openExternal = (url) => shell.openExternal(url), dataDir, fetchImpl } = {}) {
-  const auth = createAuth({ openExternal, endpoints, dataDir, fetchImpl });
+function registerGoogle({ getWindow, endpoints = DEFAULT_ENDPOINTS, openExternal = (url) => shell.openExternal(url), dataDir, fetchImpl, bundledClient } = {}) {
+  const auth = createAuth({ openExternal, endpoints, dataDir, fetchImpl, bundledClient });
   const sync = createSync({ auth, endpoints, dataDir, fetchImpl, onUpdate: (withEvents) => push(withEvents) });
   const pusher = createPush({ auth, endpoints, fetchImpl });
   const drive = createDrive({ auth, endpoints, fetchImpl });
@@ -31,6 +31,7 @@ function registerGoogle({ getWindow, endpoints = DEFAULT_ENDPOINTS, openExternal
     const info = sync.info();
     return {
       configured: auth.isConfigured(),
+      clientSource: auth.clientSource(),
       connected: auth.isConnected(),
       canWrite: auth.canWrite(),
       canSync: auth.canSync(),

@@ -106,7 +106,9 @@ const GoogleDialog = (() => {
 
     // Step 1: OAuth client
     const s1 = make('div', 'g-step-body');
-    if (s.configured) {
+    if (s.configured && s.clientSource === 'bundled') {
+      s1.append(make('p', 'g-text', 'Ready: this app already includes its Google connection.'), button('Use my own client file instead…', () => api.importClient(), 'g-btn small'));
+    } else if (s.configured) {
       s1.append(make('p', 'g-text', 'Client file imported.'), button('Replace client file…', () => api.importClient(), 'g-btn small'));
     } else {
       const steps = make('ol', 'g-howto');
@@ -121,7 +123,7 @@ const GoogleDialog = (() => {
       row.append(button('Open Google Cloud Console', () => api.openLink('console')), button('Import client file…', () => api.importClient(), 'g-btn primary'));
       s1.append(steps, row, make('p', 'g-hint', 'Full walkthrough: docs/google-setup.md in the project folder.'));
     }
-    body.append(step(1, 'Your Google Cloud client', s.configured, s1));
+    body.append(step(1, s.clientSource === 'bundled' ? 'Google connection' : 'Your Google Cloud client', s.configured, s1));
 
     // Step 2: sign in
     const s2 = make('div', 'g-step-body');

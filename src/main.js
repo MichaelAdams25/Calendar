@@ -140,7 +140,12 @@ app.whenReady().then(() => {
   registerDataIpc();
   ipcMain.handle('app:version', () => app.getVersion());
   registerWindowMode({ getWindow: () => mainWindow }); // before the window is made, for its F11 key
-  registerGoogle({ getWindow: () => mainWindow });
+  // A Google client file shipped with the app (next to the exe once packaged, the project folder
+  // otherwise) means people can connect without setting up Google Cloud themselves.
+  registerGoogle({
+    getWindow: () => mainWindow,
+    bundledClient: () => path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'google-client.json'),
+  });
   registerNotifications({ showWindow, getWindow: () => mainWindow });
   registerArt({ getWindow: () => mainWindow });
   registerWeather();

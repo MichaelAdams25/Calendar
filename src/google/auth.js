@@ -41,7 +41,7 @@ class AuthError extends Error {} // the saved sign-in is gone or no longer valid
 const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function createAuth({ openExternal, endpoints = DEFAULT_ENDPOINTS, dataDir = () => app.getPath('userData'), fetchImpl = fetch }) {
+function createAuth({ openExternal, endpoints = DEFAULT_ENDPOINTS, dataDir = () => app.getPath('userData'), fetchImpl = fetch, bundledClient = null }) {
   const clientFile = () => path.join(dataDir(), 'google-client.json');
   const tokenFile = () => path.join(dataDir(), 'google-token.bin');
 
@@ -57,9 +57,14 @@ function createAuth({ openExternal, endpoints = DEFAULT_ENDPOINTS, dataDir = () 
     return { client_id: c.client_id, client_secret: typeof c.client_secret === 'string' ? c.client_secret : undefined };
   }
 
-  function readClient() {
-    try { return parseClient(JSON.parse(fs.readFileSync(clientFile(), 'utf8'))); } catch { return null; }
+  // The client file the person imported wins; otherwise the one shipped with the app
+  // (`bundledClient`: a function returning its path) so nobody has to set up Google Cloud.
+  function readFrom(file) {
+    try { return parseClient(JSON.parse(fs.readFileSync(file, 'utf8'))); } catch { return null; }
   }
+  const readOwnClient = () => readFrom(clientFile());
+  const readBundledClient = () => { try { return bundledClient ? readFrom(bundledClient()) : null; } catch { return null; } };
+  const readClient = () => readOwnClient() || readBundledClient();
 
   function importClient(filePath) {
     let raw;
@@ -262,6 +267,8 @@ h1{font-size:20px;font-weight:500;color:${ok ? '#8de6a2' : '#ff8a8a'}}p{color:#a
     ready,
     importClient,
     isConfigured: () => !!readClient(),
+    // 'own' (imported by the person), 'bundled' (shipped with the app) or null.
+    clientSource: () => (readOwnClient() ? 'own' : readBundledClient() ? 'bundled' : null),
     isConnected: () => !!tokens, // valid once `ready` has resolved
     // Allowed to send to-dos to Google? (Sign-ins from before this existed need to reconnect.)
     canWrite: () => !!(tokens && Array.isArray(tokens.scopes) && tokens.scopes.includes(WRITE_SCOPE)),

@@ -155,20 +155,29 @@ const OnePage = (() => {
     return `${days === 1 ? 'Tomorrow' : weekdayFmt.format(item.date)}, ${timeFmt.format(item.start)}`;
   }
 
-  // Days worth knowing about: holidays, anniversaries and birthdays, high and critical to-dos.
+  // Days worth knowing about: anniversaries and birthdays, high and critical to-dos.
   // `skip`: ids of to-dos already listed under "Up next".
   function comingUp(now, skip = new Set()) {
     const out = [];
     const high = Store.IMPORTANCE.indexOf('high');
     for (let i = 1; i <= COMING_DAYS && out.length < COMING_MAX; i++) {
       const date = Dates.addDays(now, i);
-      for (const h of Holidays.forDate(date)) {
-        if (h.type === 'federal') out.push({ title: Holidays.label(h), date, color: 'var(--holiday-federal)' });
-      }
       for (const t of Store.tasksFor(Dates.iso(date))) {
         const sec = Store.section(t.sectionId);
         if (t.done || skip.has(t.id) || !(/anniversar|birthday/i.test(sec.name) || Store.IMPORTANCE.indexOf(t.importance) >= high)) continue;
         out.push({ title: t.text, date, color: Store.IMPORTANCE.indexOf(t.importance) >= high ? DayTheme.level(t.importance).color : Store.sectionColor(sec), taskId: t.id });
+      }
+    }
+    return out.slice(0, COMING_MAX);
+  }
+
+  // Every holiday switched on in Settings > Holidays (public holidays and observances alike) from today on.
+  function upcomingHolidays(now) {
+    const out = [];
+    for (let i = 0; i <= COMING_DAYS && out.length < COMING_MAX; i++) {
+      const date = Dates.addDays(now, i);
+      for (const h of Holidays.forDate(date)) {
+        out.push({ title: Holidays.label(h), date, color: h.type === 'federal' ? 'var(--holiday-federal)' : 'var(--holiday-observance)' });
       }
     }
     return out.slice(0, COMING_MAX);
@@ -219,11 +228,17 @@ const OnePage = (() => {
     coming.append(make('h3', null, 'Coming up'));
     const later = comingUp(today, new Set(items.map((i) => i.taskId)));
     if (later.length) coming.append(...later.map((i) => glanceRow(i, `${shortFmt.format(i.date)} · ${Dates.relativeLabel(i.date, today).toLowerCase()}`)));
-    else coming.append(make('div', 'glance-note', `No holidays, anniversaries or important to-dos in the next ${COMING_DAYS} days`));
+    else coming.append(make('div', 'glance-note', `No anniversaries or important to-dos in the next ${COMING_DAYS} days`));
+
+    const holidays = make('section', 'glance-block');
+    holidays.append(make('h3', null, 'Upcoming holidays'));
+    const hols = upcomingHolidays(today);
+    if (hols.length) holidays.append(...hols.map((i) => glanceRow(i, `${shortFmt.format(i.date)} · ${Dates.relativeLabel(i.date, today).toLowerCase()}`)));
+    else holidays.append(make('div', 'glance-note', `No holidays in the next ${COMING_DAYS} days. Choose which ones to show in Settings > Holidays.`));
 
     const box = $('op-glance');
     const scroll = box.scrollTop;
-    box.replaceChildren(...[progress, sky, next, coming].filter(Boolean));
+    box.replaceChildren(...[progress, sky, next, coming, holidays].filter(Boolean));
     box.scrollTop = scroll;
   }
 
@@ -339,5 +354,5 @@ const OnePage = (() => {
     initSettings();
   }
 
-  return { init, render, show, step, choose, shiftMonth, isVisible, upNext, comingUp };
+  return { init, render, show, step, choose, shiftMonth, isVisible, upNext, comingUp, upcomingHolidays };
 })();

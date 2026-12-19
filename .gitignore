@@ -4,6 +4,8 @@ out/
 
 # Google client secrets (the app keeps its own copy in %APPDATA%\Calendar)
 client_secret*.json
+# The client file bundled into builds (build-exe.mjs); never commit it
+google-client.json
 
 # Suggestions from a helper can contain private details
 suggestions/*.json

@@ -49,6 +49,8 @@ const [built] = await packager({
   prune: true,
   overwrite: true,
   ignore,
+  // The Google client file (git-ignored) goes next to the exe, in resources/, when it exists.
+  ...(fs.existsSync(path.join(root, 'google-client.json')) ? { extraResource: [path.join(root, 'google-client.json')] } : {}),
   appVersion: pkg.version,
   appCopyright: `© ${new Date().getFullYear()}`,
   win32metadata: {
@@ -60,6 +62,10 @@ const [built] = await packager({
   },
 });
 fs.renameSync(built, finalDir);
+
+if (!fs.existsSync(path.join(finalDir, 'resources', 'google-client.json'))) {
+  console.warn('\nNote: no google-client.json in the project folder, so this build asks people to set up Google Cloud themselves.');
+}
 
 // Example pictures only; the artwork folder in the project holds the owner's own pictures.
 const art = path.join(finalDir, 'artwork');
